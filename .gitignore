@@ -2,3 +2,6 @@
 /build/
 /Doxygen/html/
 /Doxygen/latex/
+
+__pycache__/
+.claude/settings.local.json
