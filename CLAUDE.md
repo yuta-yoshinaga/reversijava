@@ -1,0 +1,73 @@
+# Reversi Java
+
+## Overview
+
+This repository is a Java 8 Reversi web app built with Maven and Servlets. The browser sends requests to `POST /FrontController`. The response is JSON containing a list of callbacks for the browser.
+
+## Requirements
+
+- Docker, `jq`, and Python 3 are required on the host.
+- Java and Maven are not required on the host. Maven runs in Docker.
+- The first Maven run downloads dependencies and can take time. Maven dependencies are stored in `~/.cache/reversijava` by default. `XDG_CACHE_HOME` can change the cache root.
+
+## Commands
+
+```sh
+scripts/test.sh [Class | Class#method]
+scripts/mvn.sh <args>
+REVERSI_JDK=8 scripts/mvn.sh <args>  # default is 21
+scripts/hooks-test.sh                # after editing .claude/
+scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
+```
+
+`scripts/test.sh` runs all tests when given no argument. `REVERSI_JDK` accepts `8` or `21`.
+
+## Architecture
+
+- `src/jp/gr/java_conf/yuta_yoshinaga/reversi/model/` contains game rules, play control, settings, and JSON callback data.
+- `src/jp/gr/java_conf/yuta_yoshinaga/reversi/controller/FrontController.java` is the servlet for `POST /FrontController`. Its `func` parameter can be `setSetting`, `reset`, or `reversiPlay`.
+- The board state is stored in the server HTTP session as a `ReversiPlay` value under the key `rvPlay`.
+- `FrontController` implements `ReversiPlayInterface`. `ReversiPlay` calls it through `ReversiPlayDelegate` to collect callback data. The response is JSON with a callback list.
+- CPU moves use `java.util.Random`. `ReversiPlay.setR` can replace the random source for a test.
+- `Procfile` runs the WAR through `webapp-runner`. `.github/workflows/deploy.yml` deploys when a pull request to `develop` or `master` is merged.
+
+## Testing
+
+- Tests are in `src/jp/gr/java_conf/yuta_yoshinaga/reversi/test/`, in the `jp.gr.java_conf.yuta_yoshinaga.reversi.test` package.
+- `pom.xml` excludes that package from main compilation and includes it for test compilation. Surefire fails the build when it finds no tests.
+- Put new test classes in the same package and end their names with `Test.java`.
+- Use Java 8 syntax and APIs only.
+- Many existing tests use `flag = false; if (cond) flag = true; assertTrue(flag);`. A false condition still fails, but the failure does not show expected and actual values. New tests should compare values with `assertEquals`.
+- Keep tests deterministic. CPU moves use randomness; use `ReversiPlay.setR` when a test needs a fixed random source.
+- Aim for at least 80% line coverage for each model class changed. `ReversiPlay` is currently around 48%, so changing it needs more tests. Do not lower the target. There are no `FrontController` tests.
+
+## File care
+
+- Line endings are mixed. `pom.xml`, `FrontController.java`, `ReversiPlay.java`, `ReversiConst.java`, `ReversiSetting.java`, and the tests use CRLF. Preserve the existing endings in each file.
+- `docs/` contains Doxygen output. Do not edit generated files by hand.
+
+## Git workflow
+
+- `develop` is the default branch and the pull request target.
+- The commit hook runs all tests when Java files or `pom.xml` are staged. Run `git add` and `git commit` as separate commands. Do not join them or use `git commit -a`: the hook needs the files in the index to detect Java changes and run tests.
+- `dele-receipt` checks Go and frontend code only. Use `scripts/check.sh` for Java changes.
+- A merged pull request to `develop` or `master` triggers the Heroku deploy workflow. Pushes, pull request creation, and merges need the user's explicit instruction in the current session.
+
+## Commit message format
+
+Use Conventional Commits: `<type>[optional scope]: <description>`. Use a short, lowercase, imperative description without a period. Common types include `feat`, `fix`, `docs`, `refactor`, `test`, and `chore`.
+
+## Core principles
+
+- Keep changes focused and find the cause of a bug.
+- Add or update unit tests with implementation changes.
+- Make tests deterministic and compare expected values directly.
+- Keep Java code compatible with Java 8.
+
+## Skill routing
+
+- Coverage work: `coverage-gate` skill.
+- Preparing or landing a pull request: `land-pr` skill.
+- Proving a test catches a regression: `mutation-proof` skill.
+- Reviewing tests for assertions that do not check behavior: `vacuous-test-hunter` agent.
+- Java-specific rules: `.claude/rules/java.md`.
