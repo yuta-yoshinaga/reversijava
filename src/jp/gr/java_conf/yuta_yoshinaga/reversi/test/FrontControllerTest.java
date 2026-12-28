@@ -1,0 +1,181 @@
+package jp.gr.java_conf.yuta_yoshinaga.reversi.test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import javax.servlet.FilterChain;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+
+import org.junit.jupiter.api.Test;
+
+import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.FrontController;
+import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.NoCacheFilter;
+import net.arnx.jsonic.JSON;
+
+/** Checks the replies that the shared page of reversigo relies on. */
+class FrontControllerTest {
+	/** Two players on a 6x6 board, in the form that the shared page sends. */
+	private static final String PARA = "{\"mMode\":1,\"mType\":2,\"mPlayer\":1,\"mAssist\":1,\"mGameSpd\":0,\"mEndAnim\":1,"
+			+ "\"mMasuCntMenu\":0,\"mMasuCnt\":6,\"mPlayCpuInterVal\":0,\"mPlayDrawInterVal\":0,\"mEndDrawInterVal\":100,"
+			+ "\"mEndInterVal\":500,\"mTheme\":\"Cerulean\",\"mPlayerColor1\":\"#000000\",\"mPlayerColor2\":\"#ffffff\","
+			+ "\"mBackGroundColor\":\"#00ff00\",\"mBorderColor\":\"#000000\"}";
+
+	private final Map<String, Object> session = new HashMap<String, Object>();
+	private boolean newSession = true;
+
+	private static class Reply {
+		int status = 200;
+		Map<String, String> headers = new HashMap<String, String>();
+		String auth;
+		List<Map<String, Object>> funcs;
+
+		int count(String func) {
+			int count = 0;
+			for (Map<String, Object> event : funcs) {
+				if (func.equals(event.get("func"))) count++;
+			}
+			return count;
+		}
+
+		String dialog() {
+			for (Map<String, Object> event : funcs) {
+				if ("ViewMsgDlg".equals(event.get("func"))) return (String) event.get("param1");
+			}
+			return "";
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> T fake(Class<T> type, InvocationHandler handler) {
+		return (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type }, handler);
+	}
+
+	private HttpServletResponse response(Reply reply, StringWriter body) {
+		PrintWriter writer = new PrintWriter(body, true);
+		return fake(HttpServletResponse.class, (proxy, method, args) -> {
+			if (method.getName().equals("getWriter")) return writer;
+			if (method.getName().equals("setStatus")) reply.status = (Integer) args[0];
+			if (method.getName().equals("setHeader")) reply.headers.put((String) args[0], (String) args[1]);
+			return null;
+		});
+	}
+
+	/** Sends one command. The parameters are names and values in turn. */
+	@SuppressWarnings("unchecked")
+	private Reply post(String... parameters) throws Exception {
+		Map<String, String> fields = new HashMap<String, String>();
+		for (int i = 0; i < parameters.length; i += 2) fields.put(parameters[i], parameters[i + 1]);
+		boolean isNew = newSession;
+		newSession = false;
+		HttpSession httpSession = fake(HttpSession.class, (proxy, method, args) -> {
+			if (method.getName().equals("isNew")) return isNew;
+			if (method.getName().equals("getAttribute")) return session.get(args[0]);
+			if (method.getName().equals("setAttribute")) session.put((String) args[0], args[1]);
+			return null;
+		});
+		HttpServletRequest request = fake(HttpServletRequest.class, (proxy, method, args) -> {
+			if (method.getName().equals("getMethod")) return "POST";
+			if (method.getName().equals("getParameter")) return fields.get(args[0]);
+			if (method.getName().equals("getSession")) return httpSession;
+			return null;
+		});
+		Reply reply = new Reply();
+		StringWriter body = new StringWriter();
+		new FrontController().service(request, response(reply, body));
+		Map<String, Object> json = (Map<String, Object>) JSON.decode(body.toString());
+		reply.auth = (String) json.get("auth");
+		reply.funcs = (List<Map<String, Object>>) ((Map<String, Object>) json.get("callbacks")).get("funcs");
+		return reply;
+	}
+
+	private void assertRefused(int status, Reply reply) {
+		assertEquals(status, reply.status);
+		assertEquals("", reply.auth);
+		assertEquals(0, reply.funcs.size());
+	}
+
+	@Test
+	void moveWithoutGameIsConflict() throws Exception {
+		assertRefused(409, post("func", "reversiPlay", "y", "1", "x", "2"));
+		assertRefused(409, post("func", "reversiPlay", "y", "1", "x", "2"));
+		assertEquals(0, session.size());
+	}
+
+	@Test
+	void resetWithoutGameIsConflict() throws Exception {
+		assertRefused(409, post("func", "reset"));
+		assertRefused(409, post("func", "reset"));
+		assertEquals(0, session.size());
+	}
+
+	@Test
+	void setSettingStartsGameWithItsSize() throws Exception {
+		Reply reply = post("func", "setSetting", "para", PARA);
+		assertEquals(200, reply.status);
+		assertEquals("[SUCCESS]", reply.auth);
+		Set<String> squares = new HashSet<String>();
+		for (Map<String, Object> event : reply.funcs) {
+			if ("DrawSingle".equals(event.get("func"))) squares.add(event.get("param1") + "," + event.get("param2"));
+		}
+		assertEquals(36, squares.size());
+	}
+
+	@Test
+	void legalMoveIsDrawnAndRepeatIsRefused() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		Reply move = post("func", "reversiPlay", "y", "1", "x", "3");
+		assertEquals(200, move.status);
+		assertEquals("[SUCCESS]", move.auth);
+		assertEquals("", move.dialog());
+		Reply repeat = post("func", "reversiPlay", "y", "1", "x", "3");
+		assertEquals(200, repeat.status);
+		assertEquals("エラー", repeat.dialog());
+	}
+
+	@Test
+	void resetKeepsTheSettings() throws Exception {
+		Reply start = post("func", "setSetting", "para", PARA);
+		Reply reset = post("func", "reset");
+		assertEquals(200, reset.status);
+		assertEquals("[SUCCESS]", reset.auth);
+		assertEquals(start.count("DrawSingle"), reset.count("DrawSingle"));
+	}
+
+	@Test
+	void invalidSettingIsBadRequestAndKeepsTheGame() throws Exception {
+		assertRefused(400, post("func", "setSetting", "para", "{"));
+		assertRefused(400, post("func", "setSetting"));
+		assertEquals(0, session.size());
+		post("func", "setSetting", "para", PARA);
+		assertRefused(400, post("func", "setSetting", "para", "{"));
+		assertEquals("", post("func", "reversiPlay", "y", "1", "x", "3").dialog());
+	}
+
+	@Test
+	void unknownCommandDoesNothing() throws Exception {
+		assertRefused(200, post("func", "undo"));
+		assertRefused(200, post());
+		assertEquals(0, session.size());
+	}
+
+	@Test
+	void filterMakesBrowsersCheckTheFiles() throws Exception {
+		Reply reply = new Reply();
+		int[] calls = { 0 };
+		FilterChain chain = (request, response) -> calls[0]++;
+		new NoCacheFilter().doFilter(null, response(reply, new StringWriter()), chain);
+		assertEquals("no-cache", reply.headers.get("Cache-Control"));
+		assertEquals(1, calls[0]);
+	}
+}
