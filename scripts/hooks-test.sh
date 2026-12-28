@@ -2,13 +2,13 @@
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 shopt -s nullglob
-files=("$root"/.claude/hooks/*.test.sh)
+files=("$root"/.claude/hooks/*.test.sh "$root"/.agents/hooks/*.test.sh)
 if ((${#files[@]} == 0)); then echo 'hooks-test: no hook test scripts found' >&2; exit 1; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 pids=(); names=()
 for i in "${!files[@]}"; do
-  name=${files[$i]##*/}; names[$i]=$name
+  name=${files[$i]#"$root"/}; names[$i]=$name
   (cd "$root" && bash "${files[$i]}" >"$tmp/$i.log" 2>&1; echo $? >"$tmp/$i.rc") & pids[$i]=$!
 done
 status=0
