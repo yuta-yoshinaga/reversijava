@@ -203,4 +203,24 @@ class ReversiPlayGameTest {
 		assertEquals("32 turns, 0 passes, 2866 events, 18-18, hash 1533557612, "
 				+ "ゲーム終了:プレイヤー1 = 18 プレイヤー2 = 18引き分けです。", game.result());
 	}
+
+	/** Black has no move after the eighth stone, so white moves twice. */
+	private static Game untilPass(int assist) {
+		Game game = new Game(TWO, ReversiConst.DEF_TYPE_HARD, BLACK, assist, 0, 6, 1);
+		int[][] moves = { { 3, 1 }, { 4, 3 }, { 5, 4 }, { 5, 3 }, { 4, 4 }, { 4, 5 }, { 2, 4 }, { 5, 5 } };
+		for (int[] move : moves) game.move(move[0], move[1]);
+		assertEquals(":プレイヤー1はパスです。", game.last);
+		assertEquals(WHITE, game.play.getmCurColor());
+		return game;
+	}
+
+	@Test
+	void passOfTwoPlayersMarksTheNextMoves() {
+		assertEquals("[11, 13, 21]", untilPass(1).marked());
+	}
+
+	@Test
+	void passWithoutAssistMarksNothing() {
+		assertEquals("[]", untilPass(0).marked());
+	}
 }
