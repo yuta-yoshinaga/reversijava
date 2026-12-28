@@ -10,9 +10,9 @@ RUN mvn -B -ntp package -DskipTests
 FROM eclipse-temurin:21-jre-alpine
 
 RUN addgroup -S reversi && adduser -S -G reversi reversi \
-    && mkdir -p /app /tmp/tomcat \
-    && chown reversi:reversi /app /tmp/tomcat
-WORKDIR /tmp/tomcat
+    && mkdir -p /app/work \
+    && chown reversi:reversi /app /app/work
+WORKDIR /app/work
 COPY --from=build --chown=reversi:reversi /build/target/dependency/webapp-runner.jar /app/webapp-runner.jar
 COPY --from=build --chown=reversi:reversi /build/target/*.war /app/app.war
 USER reversi
