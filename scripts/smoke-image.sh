@@ -15,7 +15,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-id=$(docker run -d --memory=512m --cpus=0.5 -p 127.0.0.1::8080 "$image")
+# Render replaces /tmp when it starts the image, so files put there are lost.
+id=$(docker run -d --tmpfs /tmp:mode=1777 --memory=512m --cpus=0.5 -p 127.0.0.1::8080 "$image")
 base="http://$(docker port "$id" 8080/tcp | head -n 1)"
 cookie=$(mktemp)
 
