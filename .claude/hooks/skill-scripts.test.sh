@@ -105,6 +105,9 @@ elif [[ $1 == pr && $2 == checks ]]; then
   [[ ${GATE_MODE:-} != ghfail ]] || exit 1
   case ${GATE_MODE:-} in
     pending) echo '[{"bucket":"pending","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    stability-pending) echo '[{"bucket":"pending","name":"renovate/stability-days"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    stability-fail) echo '[{"bucket":"fail","name":"renovate/stability-days"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    other-pending) echo '[{"bucket":"pending","name":"other/check"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
     fail) echo '[{"bucket":"fail","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
     missing-hook) echo '[{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
     missing-jdk8) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
@@ -118,6 +121,9 @@ GH
 chmod +x "$TMP/bin/gh"
 gate="$ROOT/.claude/skills/land-pr/scripts/merge-gate.sh"
 check 'merge gate required Java and image checks' 0 env PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
+check 'merge gate allows pending stability-days' 0 env GATE_MODE=stability-pending PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
+check 'merge gate blocks failed stability-days' 1 env GATE_MODE=stability-fail PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
+check 'merge gate blocks other pending checks' 1 env GATE_MODE=other-pending PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
 for mode in missing-hook missing-jdk8 missing-jdk21 missing-deploy missing-shared pending fail head ghfail; do
   check "merge gate blocks $mode" 1 env GATE_MODE="$mode" PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
 done
