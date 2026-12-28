@@ -5,7 +5,9 @@ COPY pom.xml ./
 RUN mvn -B -ntp dependency:go-offline
 COPY src/ ./src/
 COPY WebContent/ ./WebContent/
-RUN mvn -B -ntp package -DskipTests
+# Without a build time, every file in the WAR is dated 1980. Tomcat makes ETags from
+# size and date, so browsers would keep an old file when a new one has the same size.
+RUN mvn -B -ntp package -DskipTests -Dproject.build.outputTimestamp=$(date +%s)
 
 FROM eclipse-temurin:21-jre-alpine
 
