@@ -14,8 +14,8 @@ cd reversijava
 ```
 
 ### Deploy
-![herokubutton](https://www.herokucdn.com/deploy/button.svg)  
-[Heroku](https://reversijava.herokuapp.com/)<br>
+本番: [https://reversijava.onrender.com](https://reversijava.onrender.com)  
+開発: [https://reversijava-dev.onrender.com](https://reversijava-dev.onrender.com)  
 [API Document](https://yuta-yoshinaga.github.io/reversijava/)
 
 ## Future Releases

@@ -15,6 +15,7 @@ This repository is a Java 8 Reversi web app built with Maven and Servlets. The b
 ```sh
 scripts/test.sh [Class | Class#method]
 scripts/mvn.sh <args>
+scripts/smoke-image.sh <image>       # check that a built image serves a game
 REVERSI_JDK=8 scripts/mvn.sh <args>  # default is 21
 scripts/hooks-test.sh                # after editing .claude/
 scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
@@ -29,7 +30,7 @@ scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
 - The board state is stored in the server HTTP session as a `ReversiPlay` value under the key `rvPlay`.
 - `FrontController` implements `ReversiPlayInterface`. `ReversiPlay` calls it through `ReversiPlayDelegate` to collect callback data. The response is JSON with a callback list.
 - CPU moves use `java.util.Random`. `ReversiPlay.setR` can replace the random source for a test.
-- `Procfile` runs the WAR through `webapp-runner`. `.github/workflows/deploy.yml` deploys when a pull request to `develop` or `master` is merged.
+- Render runs the root `Dockerfile` in two services: `develop` deploys to `reversijava-dev`, and `master` deploys to `reversijava`. The board lives in server memory, so deployments and free-plan sleeps end active games. When changing `Dockerfile`, run `docker build -t reversijava .` and `scripts/smoke-image.sh reversijava`.
 
 ## Testing
 
@@ -51,7 +52,7 @@ scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
 - `develop` is the default branch and the pull request target.
 - The commit hook runs tests once when Java files or `pom.xml` are staged and `git commit` is run by itself. If Java changes are unstaged or the commit is joined with other commands, the hook refuses it; run `git add` first, then run `git commit` by itself.
 - `dele-receipt` checks Go and frontend code only. Use `scripts/check.sh` for Java changes.
-- A merged pull request to `develop` or `master` triggers the Heroku deploy workflow. Pushes, pull request creation, and merges need the user's explicit instruction in the current session.
+- A push to `develop` deploys the development Render service. A push to `master` deploys production and creates a version tag and GitHub release. Pushes, pull request creation, and merges need the user's explicit instruction in the current session.
 
 ## Commit message format
 

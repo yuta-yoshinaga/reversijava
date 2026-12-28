@@ -104,19 +104,20 @@ if [[ $1 == pr && $2 == view ]]; then
 elif [[ $1 == pr && $2 == checks ]]; then
   [[ ${GATE_MODE:-} != ghfail ]] || exit 1
   case ${GATE_MODE:-} in
-    pending) echo '[{"bucket":"pending","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
-    fail) echo '[{"bucket":"fail","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
-    missing-hook) echo '[{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
-    missing-jdk8) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
-    missing-jdk21) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"}]' ;;
-    *) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
+    pending) echo '[{"bucket":"pending","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"}]' ;;
+    fail) echo '[{"bucket":"fail","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"}]' ;;
+    missing-hook) echo '[{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"}]' ;;
+    missing-jdk8) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"}]' ;;
+    missing-deploy) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
+    missing-jdk21) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Deploy Image"}]' ;;
+    *) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"}]' ;;
   esac
 elif [[ $1 == api ]]; then :; fi
 GH
 chmod +x "$TMP/bin/gh"
 gate="$ROOT/.claude/skills/land-pr/scripts/merge-gate.sh"
-check 'merge gate required Java checks' 0 env PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
-for mode in missing-hook missing-jdk8 missing-jdk21 pending fail head ghfail; do
+check 'merge gate required Java and image checks' 0 env PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
+for mode in missing-hook missing-jdk8 missing-jdk21 missing-deploy pending fail head ghfail; do
   check "merge gate blocks $mode" 1 env GATE_MODE="$mode" PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
 done
 # Maven must replace the shell and forward Docker signals.
