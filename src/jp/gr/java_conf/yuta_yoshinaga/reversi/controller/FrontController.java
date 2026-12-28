@@ -71,51 +71,48 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 	protected void doPost(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 		ResJson resJson = new ResJson();
-
+		resJson.setAuth("");
+		resJson.setCallbacks(new CallbacksJson());
 		HttpSession session = request.getSession(true);
-		ReversiPlay rvPlay = null;
-		if (session.isNew()) {
-			// *** 初めてのアクセス *** //
-			rvPlay = new ReversiPlay();
-			rvPlay.setmDelegate(new ReversiPlayDelegate((ReversiPlayInterface)this));
-			session.setAttribute("rvPlay", rvPlay);
-		} else {
-			rvPlay = (ReversiPlay) session.getAttribute("rvPlay");
-		}
-		if(rvPlay == null) {
-			rvPlay = new ReversiPlay();
-			rvPlay.setmDelegate(new ReversiPlayDelegate((ReversiPlayInterface)this));
-			session.setAttribute("rvPlay", rvPlay);
-		}
-		rvPlay.setmCallbacks(new CallbacksJson());
-
 		String func = request.getParameter("func");
-		System.out.println(func);
-		if (func.equals("setSetting")) {
+		ReversiPlay rvPlay = (ReversiPlay) session.getAttribute("rvPlay");
+		if ("setSetting".equals(func)) {
 			String para = request.getParameter("para");
-			ReversiSetting setting = JSON.decode(para, ReversiSetting.class);
-			System.out.println(para);
-			rvPlay.setmSetting(setting);
-			rvPlay.reset();
-			session.setAttribute("rvPlay", rvPlay);
-			resJson.setAuth("[SUCCESS]");
-		} else if (func.equals("reset")) {
-			rvPlay.reset();
-			session.setAttribute("rvPlay", rvPlay);
-			resJson.setAuth("[SUCCESS]");
-		} else if (func.equals("reversiPlay")) {
-			String y = request.getParameter("y");
-			String x = request.getParameter("x");
-			System.out.println(y);
-			System.out.println(x);
-			rvPlay.reversiPlay(Integer.parseInt(y), Integer.parseInt(x));
-			session.setAttribute("rvPlay", rvPlay);
-			resJson.setAuth("[SUCCESS]");
+			ReversiSetting setting = null;
+			try {
+				if (para != null && !para.trim().isEmpty()) setting = JSON.decode(para, ReversiSetting.class);
+			} catch (RuntimeException ex) {
+				System.out.println("setSetting para could not be interpreted");
+			}
+			if (setting == null) {
+				response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+			} else {
+				if (rvPlay == null) {
+					rvPlay = new ReversiPlay();
+					rvPlay.setmDelegate(new ReversiPlayDelegate((ReversiPlayInterface)this));
+				}
+				rvPlay.setmCallbacks(new CallbacksJson());
+				rvPlay.setmSetting(setting);
+				rvPlay.reset();
+				session.setAttribute("rvPlay", rvPlay);
+				resJson.setAuth("[SUCCESS]");
+				resJson.setCallbacks(rvPlay.getmCallbacks());
+			}
+		} else if ("reset".equals(func) || "reversiPlay".equals(func)) {
+			if (rvPlay == null) {
+				response.setStatus(HttpServletResponse.SC_CONFLICT);
+			} else {
+				rvPlay.setmCallbacks(new CallbacksJson());
+				if ("reset".equals(func)) rvPlay.reset();
+				else rvPlay.reversiPlay(Integer.parseInt(request.getParameter("y")), Integer.parseInt(request.getParameter("x")));
+				session.setAttribute("rvPlay", rvPlay);
+				resJson.setAuth("[SUCCESS]");
+				resJson.setCallbacks(rvPlay.getmCallbacks());
+			}
 		}
 		response.setContentType("application/json");
 		response.setCharacterEncoding("utf-8");
 
-		resJson.setCallbacks(rvPlay.getmCallbacks());
 		String json = JSON.encode(resJson);
 		System.out.println(json);
 		response.getWriter().append(json);

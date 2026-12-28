@@ -16,6 +16,8 @@ This repository is a Java 8 Reversi web app built with Maven and Servlets. The b
 scripts/test.sh [Class | Class#method]
 scripts/mvn.sh <args>
 scripts/smoke-image.sh <image>       # check that a built image serves a game
+scripts/shared-page.sh sync <tag>    # copy a reversigo shared page release
+scripts/shared-page.sh check         # compare with scripts/shared-page.version
 REVERSI_JDK=8 scripts/mvn.sh <args>  # default is 21
 scripts/hooks-test.sh                # after editing .claude/
 scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
@@ -40,12 +42,13 @@ scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
 - Use Java 8 syntax and APIs only.
 - Many existing tests use `flag = false; if (cond) flag = true; assertTrue(flag);`. A false condition still fails, but the failure does not show expected and actual values. New tests should compare values with `assertEquals`.
 - Keep tests deterministic. CPU moves use randomness; use `ReversiPlay.setR` when a test needs a fixed random source.
-- Aim for at least 80% line coverage for each model class changed. `ReversiPlay` is currently around 48%, so changing it needs more tests. Do not lower the target. There are no `FrontController` tests.
+- Aim for at least 80% line coverage for each model class changed. `ReversiPlay` is currently around 48%, so changing it needs more tests. Do not lower the target.
 
 ## File care
 
 - Line endings are mixed. `pom.xml`, `FrontController.java`, `ReversiPlay.java`, `ReversiConst.java`, `ReversiSetting.java`, and the tests use CRLF. Preserve the existing endings in each file.
 - `docs/` contains Doxygen output. Do not edit generated files by hand.
+- `WebContent/{js,css,images,fonts}`, `manifest.json`, and `index.html` are copies of reversigo. Do not edit them by hand; use `scripts/shared-page.sh sync <tag>`.
 
 ## Git workflow
 
