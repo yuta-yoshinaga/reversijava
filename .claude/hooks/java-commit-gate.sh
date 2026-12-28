@@ -12,7 +12,7 @@ repo_root=$(cd "$hook_dir/../.." && pwd)
 common_dir=$(git -C "$repo_root" -c core.fsmonitor=false rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 2
 payload=$(cat)
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
-parsed=$(python3 -B - "$cmd" "$hook_dir/lib/shell_segments.py" "$repo_root" "$common_dir" <<'PY'
+parsed=$(python3 -I -B - "$cmd" "$hook_dir/lib/shell_segments.py" "$repo_root" "$common_dir" <<'PY'
 import importlib.util, os, subprocess, sys
 command, parser_path, root, own_common = sys.argv[1:]
 own_common = os.path.realpath(own_common)

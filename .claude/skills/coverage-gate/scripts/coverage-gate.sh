@@ -13,7 +13,7 @@ if [[ -z ${COVERAGE_CSV:-} ]]; then
   REVERSI_JDK=21 "$root/scripts/test.sh" || { echo 'coverage-gate: tests failed' >&2; exit 1; }
 fi
 if [[ ! -f $csv ]]; then echo "coverage-gate: JaCoCo CSV not found: $csv" >&2; exit 1; fi
-python3 - "$files" "$csv" "$root" <<'PY'
+python3 -I - "$files" "$csv" "$root" <<'PY'
 import csv, pathlib, re, sys
 files, csv_path, root = sys.argv[1:]
 rows = {}
