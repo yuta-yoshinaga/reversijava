@@ -9,7 +9,8 @@ files=$(printf '%s\n' "$changed" | awk '/^src\/jp\/gr\/java_conf\/yuta_yoshinaga
 if [[ -z $files ]]; then echo 'coverage-gate: no changed model classes'; exit 0; fi
 csv=${COVERAGE_CSV:-$root/target/site/jacoco/jacoco.csv}
 if [[ -z ${COVERAGE_CSV:-} ]]; then
-  "$root/scripts/test.sh" || { echo 'coverage-gate: tests failed' >&2; exit 1; }
+  rm -f "$root/target/site/jacoco/jacoco.csv"
+  REVERSI_JDK=21 "$root/scripts/test.sh" || { echo 'coverage-gate: tests failed' >&2; exit 1; }
 fi
 if [[ ! -f $csv ]]; then echo "coverage-gate: JaCoCo CSV not found: $csv" >&2; exit 1; fi
 python3 - "$files" "$csv" "$root" <<'PY'

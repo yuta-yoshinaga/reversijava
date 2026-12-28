@@ -32,6 +32,12 @@ import sys
 assert Path(sys.argv[1]).read_bytes()==b'OLD\r\nKEEP\r\n'
 PY
 echo 'ok - CRLF bytes restored'; PASS=$((PASS+1))
+mkdir -p "$TMP/restore-parent"
+printf 'OLD\n' > "$TMP/restore-parent/item.java"
+check 'mutation restore failure exits 4' 4 bash "$mutate" "$TMP/restore-parent/item.java" OLD NEW -- bash -c 'rm -rf "$1"; printf blocked > "$1"' _ "$TMP/restore-parent"
+backup_path=$(sed -n 's/.*backup kept at //p' "$TMP/out" | head -n 1)
+[[ -f $backup_path ]] && { echo 'ok - failed restore retains backup'; PASS=$((PASS+1)); } || { echo 'FAIL - restore backup missing'; FAIL=$((FAIL+1)); }
+rm -f "$backup_path" "$TMP/restore-parent"
 printf 'OLD OLD\r\n' > "$TMP/duplicate.java"
 check 'duplicate literal abort' 3 bash "$mutate" "$TMP/duplicate.java" OLD NEW -- true
 
@@ -79,21 +85,75 @@ echo 0 > "$TMP/count"
 cat > "$repo/scripts/test.sh" <<'TEST'
 #!/usr/bin/env bash
 n=$(cat "$COUNT_FILE"); echo $((n+1)) > "$COUNT_FILE"
+[[ ${REVERSI_JDK:-} == 21 ]] || { echo "wrong JDK: ${REVERSI_JDK:-unset}" >&2; exit 1; }
+[[ ! -e "$REPO_ROOT/target/site/jacoco/jacoco.csv" ]] || { echo 'stale CSV still exists' >&2; exit 1; }
+mkdir -p "$REPO_ROOT/target/site/jacoco"
+cp "$GOOD_CSV" "$REPO_ROOT/target/site/jacoco/jacoco.csv"
 [[ ${TEST_FAIL:-0} == 0 ]] || exit 1
 TEST
 chmod +x "$repo/scripts/test.sh"
-check 'coverage runs tests once' 0 env COUNT_FILE="$TMP/count" PATH="$TMP/bin:$PATH" bash "$cov" HEAD
-[[ $(cat "$TMP/count") == 1 ]] && { echo 'ok - coverage ran one test command'; PASS=$((PASS+1)); } || { echo 'FAIL - coverage test count'; FAIL=$((FAIL+1)); }
+check 'coverage runs tests once' 0 env COUNT_FILE="$TMP/count" REPO_ROOT="$repo" GOOD_CSV="$TMP/good.csv" REVERSI_JDK=8 PATH="$TMP/bin:$PATH" bash "$cov" HEAD
+[[ $(cat "$TMP/count") == 1 ]] && { echo 'ok - coverage ran once with JDK 21 and replaced stale CSV'; PASS=$((PASS+1)); } || { echo 'FAIL - coverage test count'; FAIL=$((FAIL+1)); }
 echo 0 > "$TMP/count"
-check 'coverage test failure blocks' 1 env COUNT_FILE="$TMP/count" TEST_FAIL=1 PATH="$TMP/bin:$PATH" bash "$cov" HEAD
+check 'coverage test failure blocks' 1 env COUNT_FILE="$TMP/count" REPO_ROOT="$repo" GOOD_CSV="$TMP/good.csv" REVERSI_JDK=8 TEST_FAIL=1 PATH="$TMP/bin:$PATH" bash "$cov" HEAD
 [[ $(cat "$TMP/count") == 1 ]] && { echo 'ok - failing test command ran once'; PASS=$((PASS+1)); } || { echo 'FAIL - failing test count'; FAIL=$((FAIL+1)); }
 cat > "$TMP/bin/gh" <<'GH'
 #!/usr/bin/env bash
-if [[ $1 == pr && $2 == view ]]; then if [[ $* == *headRefOid* ]]; then echo abc123; else echo 0; fi
-elif [[ $1 == pr && $2 == checks ]]; then echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]'
+if [[ $1 == pr && $2 == view ]]; then
+  if [[ $* == *headRefOid* ]]; then [[ ${GATE_MODE:-} != head ]] || echo badsha; [[ ${GATE_MODE:-} == head ]] || echo abc123; else echo 0; fi
+elif [[ $1 == pr && $2 == checks ]]; then
+  [[ ${GATE_MODE:-} != ghfail ]] || exit 1
+  case ${GATE_MODE:-} in
+    pending) echo '[{"bucket":"pending","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
+    fail) echo '[{"bucket":"fail","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
+    missing-hook) echo '[{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
+    missing-jdk8) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
+    missing-jdk21) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"}]' ;;
+    *) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"}]' ;;
+  esac
 elif [[ $1 == api ]]; then :; fi
 GH
 chmod +x "$TMP/bin/gh"
-check 'merge gate required Java checks' 0 env PATH="$TMP/bin:$PATH" bash "$ROOT/.claude/skills/land-pr/scripts/merge-gate.sh" 1 abc123
+gate="$ROOT/.claude/skills/land-pr/scripts/merge-gate.sh"
+check 'merge gate required Java checks' 0 env PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
+for mode in missing-hook missing-jdk8 missing-jdk21 pending fail head ghfail; do
+  check "merge gate blocks $mode" 1 env GATE_MODE="$mode" PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
+done
+# Maven must replace the shell and forward Docker signals.
+cat > "$TMP/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$DOCKER_ARGS"
+exit 0
+DOCKER
+chmod +x "$TMP/bin/docker"
+check 'mvn uses init and exec' 0 env DOCKER_ARGS="$TMP/docker-args" XDG_CACHE_HOME="$TMP/cache" PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/mvn.sh" validate
+grep -Fxq run "$TMP/docker-args" && grep -Fxq -- --init "$TMP/docker-args" && grep -Fxq -- --rm "$TMP/docker-args" || { echo 'FAIL - docker args missing run --init --rm'; FAIL=$((FAIL+1)); }
+
+# Interrupting check.sh must stop the fake Docker process and its child.
+cat > "$TMP/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+sleep 100 &
+printf '%s %s\n' "$$" "$!" >> "$PROCESS_IDS"
+wait
+DOCKER
+chmod +x "$TMP/bin/docker"
+PROCESS_IDS="$TMP/process-ids" XDG_CACHE_HOME="$TMP/cache" PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/check.sh" >"$TMP/check.log" 2>&1 &
+check_pid=$!
+for _ in {1..100}; do
+  if [[ -f $TMP/process-ids ]] && [[ $(wc -l <"$TMP/process-ids") -ge 3 ]]; then break; fi
+  sleep 0.05
+done
+kill -TERM "$check_pid" 2>/dev/null || true
+set +e; wait "$check_pid"; check_rc=$?; set -e
+if [[ $check_rc == 143 ]]; then
+  alive=0
+  while read -r docker_pid child_pid; do
+    for pid in "$docker_pid" "$child_pid"; do
+      state=$(ps -o stat= -p "$pid" 2>/dev/null || true)
+      [[ -n $state && $state != Z* ]] && { echo "child $pid state=$state"; alive=1; }
+    done
+  done <"$TMP/process-ids"
+  if [[ $alive == 0 ]]; then echo 'ok - check.sh stops child processes on TERM'; PASS=$((PASS+1)); else echo 'FAIL - check.sh left child processes'; cat "$TMP/check.log"; cat "$TMP/process-ids" 2>/dev/null || true; FAIL=$((FAIL+1)); fi
+else echo "FAIL - check.sh TERM exit was $check_rc"; cat "$TMP/check.log"; FAIL=$((FAIL+1)); fi
 [[ $FAIL == 0 ]] || exit 1
 echo "$PASS passed, $FAIL failed"
