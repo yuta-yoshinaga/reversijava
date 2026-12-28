@@ -49,7 +49,7 @@ scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
 ## Git workflow
 
 - `develop` is the default branch and the pull request target.
-- The commit hook runs all tests when Java files or `pom.xml` are staged. Run `git add` and `git commit` as separate commands. Do not join them or use `git commit -a`: the hook needs the files in the index to detect Java changes and run tests.
+- The commit hook runs tests once when Java files or `pom.xml` are staged and `git commit` is run by itself. If Java changes are unstaged or the commit is joined with other commands, the hook refuses it; run `git add` first, then run `git commit` by itself.
 - `dele-receipt` checks Go and frontend code only. Use `scripts/check.sh` for Java changes.
 - A merged pull request to `develop` or `master` triggers the Heroku deploy workflow. Pushes, pull request creation, and merges need the user's explicit instruction in the current session.
 

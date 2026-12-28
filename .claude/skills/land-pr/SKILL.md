@@ -7,6 +7,8 @@ argument-hint: "<pr-number>"
 
 # Land PR
 
+The required checks are "Hook Tests", "Java Tests (JDK 8)", and "Java Tests (JDK 21)".
+
 Run the read-only gate and review its output:
 
 ```sh

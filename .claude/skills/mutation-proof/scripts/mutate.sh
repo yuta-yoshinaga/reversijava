@@ -8,7 +8,13 @@ shift
 [[ $# -gt 0 && -f $file ]] || usage
 backup=$(mktemp) || exit 2
 cp -- "$file" "$backup" || { rm -f "$backup"; exit 2; }
-restore() { cp -- "$backup" "$file"; rm -f -- "$backup" "${backup}".*; }
+restore() {
+  if ! cp -- "$backup" "$file"; then
+    printf 'mutate.sh: could not restore %s; backup kept at %s\n' "$file" "$backup" >&2
+    return 4
+  fi
+  rm -f -- "$backup" "${backup}".*
+}
 trap restore EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -35,7 +41,7 @@ PY
 if [[ -n $summary ]]; then read -r mutated_runs mutated_bad <<<"$summary"; else mutated_runs=0; mutated_bad=0; fi
 threshold=${MUTATION_MAX_FAILURES:-3}
 if (( mutated_bad > threshold )); then echo "WARNING: mutation caused $mutated_bad failures/errors (limit $threshold); it may have broken more than the target." >&2; fi
-restore; trap - EXIT INT TERM
+restore || exit 4; trap - EXIT INT TERM
 "$@" >"${backup}.restored-output" 2>&1; restored_rc=$?; cat "${backup}.restored-output"
 rm -f "${backup}.mutated-output" "${backup}.restored-output"
 if (( restored_rc != 0 )); then echo 'BROKEN BASELINE'; exit 1
