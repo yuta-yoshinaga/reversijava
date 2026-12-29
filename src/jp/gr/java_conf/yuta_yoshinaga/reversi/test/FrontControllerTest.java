@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.FrontController;
 import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.NoCacheFilter;
+import jp.gr.java_conf.yuta_yoshinaga.reversi.model.ReversiPlay;
 import net.arnx.jsonic.JSON;
 
 /** Checks the replies that the shared page of reversigo relies on. */
@@ -33,11 +35,15 @@ class FrontControllerTest {
 
 	private final Map<String, Object> session = new HashMap<String, Object>();
 	private boolean newSession = true;
+	/** What the browser has stored: the value of the game cookie, or null. */
+	private String savedGame;
+	private boolean https;
 
 	/// フロントコントローラーの応答情報
 	private static class Reply {
 		int status = 200;
 		Map<String, String> headers = new HashMap<String, String>();
+		Cookie cookie;
 		String auth;
 		List<Map<String, Object>> funcs;
 
@@ -47,6 +53,32 @@ class FrontControllerTest {
 				if (func.equals(event.get("func"))) count++;
 			}
 			return count;
+		}
+
+		String value(String func, int param) {
+			for (Map<String, Object> event : funcs) {
+				if (func.equals(event.get("func"))) return (String) event.get("param" + param);
+			}
+			return "";
+		}
+
+		Map<String, String> lastMarks() {
+			Map<String, String> marks = new HashMap<String, String>();
+			for (Map<String, Object> event : funcs) {
+				if ("DrawSingle".equals(event.get("func"))) {
+					marks.put(event.get("param1") + "," + event.get("param2"), (String) event.get("param4"));
+				}
+			}
+			return marks;
+		}
+
+		String stoneAt(String y, String x) {
+			for (Map<String, Object> event : funcs) {
+				if ("DrawSingle".equals(event.get("func")) && y.equals(event.get("param1")) && x.equals(event.get("param2"))) {
+					return (String) event.get("param3");
+				}
+			}
+			return "";
 		}
 
 		String dialog() {
@@ -67,6 +99,7 @@ class FrontControllerTest {
 		return fake(HttpServletResponse.class, (proxy, method, args) -> {
 			if (method.getName().equals("getWriter")) return writer;
 			if (method.getName().equals("setStatus")) reply.status = (Integer) args[0];
+			if (method.getName().equals("addCookie")) reply.cookie = (Cookie) args[0];
 			if (method.getName().equals("setHeader")) reply.headers.put((String) args[0], (String) args[1]);
 			return null;
 		});
@@ -89,11 +122,14 @@ class FrontControllerTest {
 			if (method.getName().equals("getMethod")) return "POST";
 			if (method.getName().equals("getParameter")) return fields.get(args[0]);
 			if (method.getName().equals("getSession")) return httpSession;
+			if (method.getName().equals("isSecure")) return https;
+			if (method.getName().equals("getCookies")) return savedGame == null ? null : new Cookie[] { new Cookie("other", "1"), new Cookie("reversi-game", savedGame) };
 			return null;
 		});
 		Reply reply = new Reply();
 		StringWriter body = new StringWriter();
 		new FrontController().service(request, response(reply, body));
+		if (reply.cookie != null) savedGame = reply.cookie.getMaxAge() == 0 ? null : reply.cookie.getValue();
 		Map<String, Object> json = (Map<String, Object>) JSON.decode(body.toString());
 		reply.auth = (String) json.get("auth");
 		reply.funcs = (List<Map<String, Object>>) ((Map<String, Object>) json.get("callbacks")).get("funcs");
@@ -145,6 +181,36 @@ class FrontControllerTest {
 	}
 
 	@Test
+	void lastMoveAndGameResultEventsUseStringParameters() {
+		FrontController controller = new FrontController();
+		var lastMove = controller.LastMove(-1, 5);
+		assertEquals("LastMove", lastMove.getFunc());
+		assertEquals("-1", lastMove.getParam1());
+		assertEquals("5", lastMove.getParam2());
+		var result = controller.GameResult(2, 1, 3);
+		assertEquals("GameResult", result.getFunc());
+		assertEquals("2", result.getParam1());
+		assertEquals("1", result.getParam2());
+		assertEquals("3", result.getParam3());
+	}
+
+	@Test
+	void lastMoveIsIncludedOnStartMoveAndRedraw() throws Exception {
+		Reply start = post("func", "setSetting", "para", PARA);
+		assertEquals("-1", start.value("LastMove", 1));
+		assertEquals("-1", start.value("LastMove", 2));
+		Reply move = post("func", "reversiPlay", "y", "1", "x", "3");
+		assertEquals("1", move.value("LastMove", 1));
+		assertEquals("3", move.value("LastMove", 2));
+		Reply redraw = post("func", "redraw");
+		assertEquals("1", redraw.value("LastMove", 1));
+		assertEquals("3", redraw.value("LastMove", 2));
+		Reply continued = post("func", "resume", "para", PARA);
+		assertEquals("1", continued.value("LastMove", 1));
+		assertEquals("3", continued.value("LastMove", 2));
+	}
+
+	@Test
 	void resetKeepsTheSettings() throws Exception {
 		Reply start = post("func", "setSetting", "para", PARA);
 		Reply reset = post("func", "reset");
@@ -164,8 +230,148 @@ class FrontControllerTest {
 	}
 
 	@Test
+	void invalidSettingsAreRefusedWithoutChangingTheGame() throws Exception {
+		String[] invalid = {
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":0"),
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":5"),
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":21"),
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":100"),
+				PARA.replace("\"mMode\":1", "\"mMode\":2"),
+				PARA.replace("\"mMode\":1", "\"mMode\":-1"),
+				PARA.replace("\"mType\":2", "\"mType\":4"),
+				PARA.replace("\"mType\":2", "\"mType\":-1"),
+				PARA.replace("\"mPlayer\":1", "\"mPlayer\":0"),
+				PARA.replace("\"mPlayer\":1", "\"mPlayer\":3")
+		};
+		for (String para : invalid) {
+			post("func", "setSetting", "para", PARA);
+			assertRefused(400, post("func", "setSetting", "para", para));
+			assertEquals("", post("func", "reversiPlay", "y", "1", "x", "3").dialog());
+		}
+	}
+
+	@Test
+	void validBoardSizeBoundariesAreAccepted() throws Exception {
+		for (String para : new String[] { PARA, PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":20") }) {
+			assertEquals(200, post("func", "setSetting", "para", para).status);
+		}
+	}
+
+	@Test
+	void invalidCoordinatesShowErrorAndKeepTheGamePlayable() throws Exception {
+		String[][] invalidMoves = {
+				{ "y", "abc", "x", "3" },
+				{ "x", "3" },
+				{ "y", "1" },
+				{ "y", "99999999999", "x", "3" },
+				{ "y", "-1", "x", "3" },
+				{ "y", "6", "x", "3" }
+		};
+		for (String[] move : invalidMoves) {
+			post("func", "setSetting", "para", PARA);
+			String[] parameters = new String[move.length + 2];
+			parameters[0] = "func";
+			parameters[1] = "reversiPlay";
+			System.arraycopy(move, 0, parameters, 2, move.length);
+			Reply invalid = post(parameters);
+			assertEquals(200, invalid.status);
+			assertEquals("エラー", invalid.dialog());
+			assertEquals("", post("func", "reversiPlay", "y", "1", "x", "3").dialog());
+		}
+		post("func", "setSetting", "para", PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":20"));
+		Reply outside20 = post("func", "reversiPlay", "y", "20", "x", "3");
+		assertEquals(200, outside20.status);
+		assertEquals("エラー", outside20.dialog());
+		assertEquals("", post("func", "reversiPlay", "y", "8", "x", "10").dialog());
+	}
+
+	@Test
+	void resumeStartsNewGameWithoutGameAndContinuesMatchingGame() throws Exception {
+		Reply start = post("func", "resume", "para", PARA);
+		assertEquals("プレイヤー1の番です ", start.value("CurColMsg", 1));
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		Reply resumed = post("func", "resume", "para", PARA);
+		assertEquals("プレイヤー2の番です ", resumed.value("CurColMsg", 1));
+		assertEquals("1", resumed.stoneAt("1", "3"));
+	}
+
+	@Test
+	void resumeStartsNewGameWhenGameIdentityChanges() throws Exception {
+		String[] changed = {
+				PARA.replace("\"mMode\":1", "\"mMode\":0"),
+				PARA.replace("\"mType\":2", "\"mType\":1"),
+				PARA.replace("\"mPlayer\":1", "\"mPlayer\":2"),
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":8")
+		};
+		for (String para : changed) {
+			post("func", "setSetting", "para", PARA);
+			post("func", "reversiPlay", "y", "1", "x", "3");
+			Reply resumed = post("func", "resume", "para", para);
+			assertEquals("0", resumed.stoneAt("1", "3"));
+		}
+	}
+
+	@Test
+	void resumeAndRedrawKeepAssistMarksOff() throws Exception {
+		String para = PARA.replace("\"mAssist\":1", "\"mAssist\":0");
+		post("func", "setSetting", "para", PARA);
+		assertEquals("1", post("func", "reversiPlay", "y", "1", "x", "3").stoneAt("1", "3"));
+		for (Reply reply : new Reply[] { post("func", "resume", "para", para), post("func", "redraw") }) {
+			assertEquals(36, reply.lastMarks().size());
+			assertEquals("1", reply.stoneAt("1", "3"));
+			for (String mark : reply.lastMarks().values()) assertEquals("0", mark);
+		}
+	}
+
+	@Test
+	void endedGameCannotResumeAndRedrawSendsOneResultWithoutMarks() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		ReversiPlay play = (ReversiPlay) session.get("rvPlay");
+		play.setmGameEndSts(1);
+		Reply resumed = post("func", "resume", "para", PARA);
+		assertEquals("プレイヤー1の番です ", resumed.value("CurColMsg", 1));
+		play = (ReversiPlay) session.get("rvPlay");
+		play.setmGameEndSts(1);
+		Reply redrawn = post("func", "redraw");
+		assertEquals(1, redrawn.count("ViewMsgDlg"));
+		assertEquals("ゲーム終了", redrawn.dialog());
+		assertEquals(36, redrawn.lastMarks().size());
+		for (String mark : redrawn.lastMarks().values()) assertEquals("0", mark);
+	}
+
+	@Test
+	void invalidResumeKeepsTheCurrentGame() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		assertRefused(400, post("func", "resume", "para", "{"));
+		assertEquals("", post("func", "reversiPlay", "y", "1", "x", "2").dialog());
+	}
+
+	@Test
+	void redrawConflictsWithoutGameAndRedrawsWithoutChangingIt() throws Exception {
+		assertRefused(409, post("func", "redraw"));
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		Reply redrawn = post("func", "redraw");
+		assertEquals(36, redrawn.lastMarks().size());
+		assertEquals("プレイヤー2の番です ", redrawn.value("CurColMsg", 1));
+		assertEquals("", post("func", "reversiPlay", "y", "1", "x", "2").dialog());
+	}
+
+	@Test
+	void undoConflictsWithoutGameAndRestoresPreviousTurn() throws Exception {
+		assertRefused(409, post("func", "undo"));
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		Reply undone = post("func", "undo");
+		assertEquals("", undone.value("Moves", 1));
+		assertEquals("", undone.value("Moves", 2));
+		assertEquals("プレイヤー1の番です ", undone.value("CurColMsg", 1));
+	}
+
+	@Test
 	void unknownCommandDoesNothing() throws Exception {
-		assertRefused(200, post("func", "undo"));
+		assertRefused(200, post("func", "notACommand"));
 		assertRefused(200, post());
 		assertEquals(0, session.size());
 	}
@@ -178,5 +384,85 @@ class FrontControllerTest {
 		new NoCacheFilter().doFilter(null, response(reply, new StringWriter()), chain);
 		assertEquals("no-cache", reply.headers.get("Cache-Control"));
 		assertEquals(1, calls[0]);
+	}
+
+	/** A restart loses the sessions, but not the cookies of the browser. */
+	private void restartServer() {
+		session.clear();
+		newSession = true;
+	}
+
+	@Test
+	void gameContinuesAfterARestart() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		List<Map<String, Object>> before = post("func", "redraw").funcs;
+		restartServer();
+		assertEquals(before, post("func", "redraw").funcs);
+		restartServer();
+		assertEquals(before, post("func", "resume", "para", PARA).funcs);
+		restartServer();
+		assertEquals("1d2 2c2", post("func", "reversiPlay", "y", "1", "x", "2").value("Moves", 1));
+		restartServer();
+		assertEquals("1d2", post("func", "undo").value("Moves", 1));
+		restartServer();
+		assertEquals("", post("func", "reset").value("Moves", 1));
+	}
+
+	@Test
+	void damagedCookieIsLikeNoGame() throws Exception {
+		for (String value : new String[] { "", "damaged", "2.1.2.1.1.0.1.6.0.00" }) {
+			savedGame = value;
+			for (String func : new String[] { "redraw", "undo", "reset", "reversiPlay" }) {
+				Reply reply = post("func", func, "y", "1", "x", "3");
+				assertRefused(409, reply);
+				assertEquals(null, reply.cookie);
+			}
+		}
+		assertEquals("", post("func", "resume", "para", PARA).value("Moves", 1));
+	}
+
+	@Test
+	void theGameOfTheSessionIsPreferredToTheCookie() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		savedGame = "2.1.2.1.1.0.1.8.0.";
+		assertEquals("1d2", post("func", "redraw").value("Moves", 1));
+	}
+
+	@Test
+	void gameCookieIsProtected() throws Exception {
+		Cookie cookie = post("func", "setSetting", "para", PARA).cookie;
+		assertEquals("2.1.2.1.1.0.1.6.0.", cookie.getValue());
+		assertEquals("/FrontController", cookie.getPath());
+		assertEquals(2592000, cookie.getMaxAge());
+		assertEquals(true, cookie.isHttpOnly());
+		assertEquals("Lax", cookie.getAttribute("SameSite"));
+		assertEquals(false, cookie.getSecure());
+		https = true;
+		assertEquals(true, post("func", "redraw").cookie.getSecure());
+	}
+
+	@Test
+	void refusedAndUnknownCommandsDoNotWriteTheCookie() throws Exception {
+		assertEquals(null, post("func", "setSetting", "para", "{").cookie);
+		assertEquals(null, post("func", "redraw").cookie);
+		post("func", "setSetting", "para", PARA);
+		assertEquals(null, post("func", "setSetting", "para", "{").cookie);
+		assertEquals(null, post("func", "notACommand").cookie);
+	}
+
+	@Test
+	void theEndOfTheGameRemovesTheCookie() throws Exception {
+		Reply reply = post("func", "setSetting", "para", PARA);
+		while (reply.count("GameResult") == 0) {
+			String[] square = reply.lastMarks().entrySet().stream().filter(e -> !"0".equals(e.getValue())).findFirst().orElseThrow().getKey().split(",");
+			post("func", "reversiPlay", "y", square[0], "x", square[1]);
+			reply = post("func", "redraw");
+		}
+		assertEquals(0, reply.cookie.getMaxAge());
+		assertEquals("", reply.cookie.getValue());
+		restartServer();
+		assertRefused(409, post("func", "redraw"));
 	}
 }

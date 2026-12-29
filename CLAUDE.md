@@ -29,12 +29,12 @@ scripts/check.sh                     # Java and hook tests in parallel
 ## Architecture
 
 - `src/jp/gr/java_conf/yuta_yoshinaga/reversi/model/` contains game rules, play control, settings, and JSON callback data.
-- `src/jp/gr/java_conf/yuta_yoshinaga/reversi/controller/FrontController.java` is the servlet for `POST /FrontController`. Its `func` parameter can be `setSetting`, `reset`, or `reversiPlay`.
-- The board state is stored in the server HTTP session as a `ReversiPlay` value under the key `rvPlay`.
+- `src/jp/gr/java_conf/yuta_yoshinaga/reversi/controller/FrontController.java` is the servlet for `POST /FrontController`. Its `func` parameter can be `setSetting`, `resume`, `reset`, `reversiPlay`, `redraw`, or `undo`.
+- The board state is stored in the server HTTP session as a `ReversiPlay` value under the key `rvPlay`; active games are also saved in the `reversi-game` cookie for recovery after a restart.
 - `FrontController` implements `ReversiPlayInterface`. `ReversiPlay` calls it through `ReversiPlayDelegate` to collect callback data. The response is JSON with a callback list.
 - CPU moves use `java.util.Random`. `ReversiPlay.setR` can replace the random source for a test.
-- Render runs the root `Dockerfile` in two services: `develop` deploys to `reversijava-dev`, and `master` deploys to `reversijava`. The board lives in server memory, so deployments and free-plan sleeps end active games. When changing `Dockerfile`, run `docker build -t reversijava .` and `scripts/smoke-image.sh reversijava`.
-- Both Render services have the same Build Filters: `Dockerfile`, `.dockerignore`, `pom.xml`, `src/**`, and `WebContent/**`. A push that changes none of these does not deploy, and Render reports no error. When the image starts to use another file, add its path to both services (`render services update <id> --build-filter-path ...` replaces the whole list) and to this list.
+- Render runs the root `Dockerfile` in two services: `develop` deploys to `reversijava-dev`, and `master` deploys to `reversijava`. The server rebuilds active games by replaying their moves from the `reversi-game` cookie. Ended games are not kept in the cookie. When changing the cookie format, increment its version and keep reading the previous format. When changing `Dockerfile`, run `docker build -t reversijava .` and `scripts/smoke-image.sh reversijava`.
+- Both Render services have the same Build Filters: `Dockerfile`, `.dockerignore`, `pom.xml`, `src/**`, and `WebContent/**`. A push that changes none of these does not deploy, and Render reports no error. `render services update` removes Build Filters not named in the command, and `--build-filter-path` replaces the whole list. For any update, including changes to the health check or other settings, always pass `--health-check-path /` and every `--build-filter-path`, and compare the settings before and after. When the image starts to use another file, add its path to both services and to this list.
 
 ## Testing
 
@@ -48,7 +48,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 
 ## File care
 
-- Line endings are mixed. `pom.xml`, `FrontController.java`, `ReversiPlay.java`, `ReversiConst.java`, `ReversiSetting.java`, and the tests use CRLF. Preserve the existing endings in each file.
+- Line endings are mixed. `FrontController.java`, `ReversiPlay.java`, `ReversiConst.java`, `ReversiSetting.java`, and the tests use CRLF. Preserve the existing endings in each file.
 - `.github/workflows/api-docs.yml` generates API documentation from `Doxygen/Doxyfile.doxy` and publishes it to https://yuta-yoshinaga.github.io/reversijava/ on every push to `develop`. Pull requests only check that the documentation can be generated. Missing class, member, parameter, or return descriptions make generation fail. Do not commit generated `Doxygen/html/` files. Keep only README images in `docs/`.
 - `WebContent/{js,css,images,fonts}`, `manifest.json`, and `index.html` are copies of reversigo. Do not edit them by hand; use `scripts/shared-page.sh sync <tag>`.
 - The files listed in `.claude/hooks/shared-hooks.manifest` are copies of go_trumpcards, and CI fails when one differs. Do not edit them by hand. Fix them in go_trumpcards, then run `scripts/shared-hooks.sh sync <sha>` with a commit on its `develop` branch. Keep Java-specific checks in `java-commit-gate.sh`.

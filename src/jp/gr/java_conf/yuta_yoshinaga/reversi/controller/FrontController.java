@@ -69,7 +69,11 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		HttpSession session = request.getSession(true);
 		String func = request.getParameter("func");
 		ReversiPlay rvPlay = (ReversiPlay) session.getAttribute("rvPlay");
-		if ("setSetting".equals(func)) {
+		if (rvPlay == null) {
+			rvPlay = GameCookie.read(request);
+			if (rvPlay != null) rvPlay.setmDelegate(new ReversiPlayDelegate((ReversiPlayInterface)this));
+		}
+		if ("setSetting".equals(func) || "resume".equals(func)) {
 			String para = request.getParameter("para");
 			ReversiSetting setting = null;
 			try {
@@ -77,17 +81,40 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 			} catch (RuntimeException ex) {
 				System.out.println("setSetting para could not be interpreted");
 			}
-			if (setting == null) {
+			if (setting == null || !setting.checkValues()) {
 				response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			} else {
-				if (rvPlay == null) {
+				boolean started = rvPlay != null;
+				if (!started) {
 					rvPlay = new ReversiPlay();
 					rvPlay.setmDelegate(new ReversiPlayDelegate((ReversiPlayInterface)this));
 				}
 				rvPlay.setmCallbacks(new CallbacksJson());
-				rvPlay.setmSetting(setting);
-				rvPlay.reset();
-				session.setAttribute("rvPlay", rvPlay);
+				if (!started || !"resume".equals(func) || !rvPlay.continueGame(setting)) {
+					rvPlay.setmSetting(setting);
+					rvPlay.reset();
+				}
+				saveGame(session, request, response, rvPlay);
+				resJson.setAuth("[SUCCESS]");
+				resJson.setCallbacks(rvPlay.getmCallbacks());
+			}
+		} else if ("redraw".equals(func)) {
+			if (rvPlay == null) {
+				response.setStatus(HttpServletResponse.SC_CONFLICT);
+			} else {
+				rvPlay.setmCallbacks(new CallbacksJson());
+				rvPlay.redraw();
+				saveGame(session, request, response, rvPlay);
+				resJson.setAuth("[SUCCESS]");
+				resJson.setCallbacks(rvPlay.getmCallbacks());
+			}
+		} else if ("undo".equals(func)) {
+			if (rvPlay == null) {
+				response.setStatus(HttpServletResponse.SC_CONFLICT);
+			} else {
+				rvPlay.setmCallbacks(new CallbacksJson());
+				rvPlay.undo();
+				saveGame(session, request, response, rvPlay);
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
@@ -97,8 +124,8 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 			} else {
 				rvPlay.setmCallbacks(new CallbacksJson());
 				if ("reset".equals(func)) rvPlay.reset();
-				else rvPlay.reversiPlay(Integer.parseInt(request.getParameter("y")), Integer.parseInt(request.getParameter("x")));
-				session.setAttribute("rvPlay", rvPlay);
+				else rvPlay.play(parseCoordinate(request.getParameter("y")), parseCoordinate(request.getParameter("x")));
+				saveGame(session, request, response, rvPlay);
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
@@ -109,6 +136,30 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		String json = JSON.encode(resJson);
 		System.out.println(json);
 		response.getWriter().append(json);
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief 対局をセッションと Cookie に保存
+	/// @param[in] session HTTP セッション
+	/// @param[in] request HTTP リクエスト
+	/// @param[in] response HTTP レスポンス
+	/// @param[in] play 対局
+	private static void saveGame(HttpSession session, HttpServletRequest request, HttpServletResponse response, ReversiPlay play) {
+		session.setAttribute("rvPlay", play);
+		GameCookie.write(request, response, play);
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			座標パラメータを整数に変換
+	///	@param[in]		value	座標文字列
+	///	@return			整数に変換できない場合は -1
+	////////////////////////////////////////////////////////////////////////////////
+	private static int parseCoordinate(String value) {
+		try {
+			return Integer.parseInt(value);
+		} catch (NumberFormatException ex) {
+			return -1;
+		}
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
@@ -203,6 +254,55 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		funcs.setFunc("Wait");
 		funcs.setParam1(String.valueOf(time));
 		System.out.println("Wait time = " + time);
+		return funcs;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			最後の着手位置
+	///	@param[in]		y	Y座標
+	///	@param[in]		x	X座標
+	///	@return			FuncsJson
+	////////////////////////////////////////////////////////////////////////////////
+	public FuncsJson LastMove(int y, int x)
+	{
+		FuncsJson funcs = new FuncsJson();
+		funcs.setFunc("LastMove");
+		funcs.setParam1(String.valueOf(y));
+		funcs.setParam2(String.valueOf(x));
+		System.out.println("LastMove y = " + y + " x = " + x);
+		return funcs;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			着手の一覧
+	///	@param[in]		moves	着手の一覧
+	///	@param[in]		canUndo	待ったができるか
+	///	@return			FuncsJson
+	////////////////////////////////////////////////////////////////////////////////
+	public FuncsJson Moves(String moves, boolean canUndo)
+	{
+		FuncsJson funcs = new FuncsJson();
+		funcs.setFunc("Moves");
+		funcs.setParam1(moves);
+		funcs.setParam2(canUndo ? "1" : "");
+		return funcs;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			対局結果
+	///	@param[in]		winner	勝者の色。引き分けは 0
+	///	@param[in]		player	プレイヤーの色
+	///	@param[in]		level	CPU の強さ
+	///	@return			FuncsJson
+	////////////////////////////////////////////////////////////////////////////////
+	public FuncsJson GameResult(int winner, int player, int level)
+	{
+		FuncsJson funcs = new FuncsJson();
+		funcs.setFunc("GameResult");
+		funcs.setParam1(String.valueOf(winner));
+		funcs.setParam2(String.valueOf(player));
+		funcs.setParam3(String.valueOf(level));
+		System.out.println("GameResult winner = " + winner + " player = " + player + " level = " + level);
 		return funcs;
 	}
 

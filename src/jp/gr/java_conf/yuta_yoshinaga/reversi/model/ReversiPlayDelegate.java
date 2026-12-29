@@ -106,4 +106,36 @@ public class ReversiPlayDelegate implements Serializable
 	{
 		return impl.Wait(time);
 	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			最後の着手位置
+	///	@param[in]		y	Y座標
+	///	@param[in]		x	X座標
+	///	@return			FuncsJson
+	////////////////////////////////////////////////////////////////////////////////
+	public FuncsJson LastMove(int y, int x)
+	{
+		return impl.LastMove(y, x);
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			対局結果
+	///	@param[in]		winner	勝者の色。引き分けは 0
+	///	@param[in]		player	プレイヤーの色
+	///	@param[in]		level	CPU の強さ
+	///	@return			FuncsJson
+	////////////////////////////////////////////////////////////////////////////////
+	public FuncsJson GameResult(int winner, int player, int level)
+	{
+		return impl.GameResult(winner, player, level);
+	}
+
+	/// @brief 着手履歴
+	/// @param[in] moves 着手一覧
+	/// @param[in] canUndo 待った可能フラグ
+	/// @return FuncsJson
+	public FuncsJson Moves(String moves, boolean canUndo)
+	{
+		return impl.Moves(moves, canUndo);
+	}
 }
