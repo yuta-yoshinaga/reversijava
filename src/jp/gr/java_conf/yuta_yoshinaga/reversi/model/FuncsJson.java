@@ -8,10 +8,7 @@
 ///
 /// (c) 2018 Yuta Yoshinaga.
 ///
-/// - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
-///   著作権侵害にあたりますので、これを禁止します。
-/// - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-///   当方は一切その責任を負いません。
+/// Released under the MIT License. See the LICENSE file for details.
 ///
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -35,7 +32,6 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				String getFunc()
 	///	@return			String func
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -47,9 +43,7 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setFunc(String func)
-	///	@param[in]		String func
-	///	@return			ありません
+	///	@param[in]		func	コールバック名
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -60,7 +54,6 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				String getParam1()
 	///	@return			String param1
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -72,9 +65,7 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setParam1(String param1)
-	///	@param[in]		String param1
-	///	@return			ありません
+	///	@param[in]		param1	1つ目のコールバック引数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -85,7 +76,6 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				String getParam2()
 	///	@return			String param2
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -97,9 +87,7 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setParam2(String param2)
-	///	@param[in]		String param2
-	///	@return			ありません
+	///	@param[in]		param2	2つ目のコールバック引数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -110,7 +98,6 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				String getParam3()
 	///	@return			String param3
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -122,9 +109,7 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setParam3(String param3)
-	///	@param[in]		String param3
-	///	@return			ありません
+	///	@param[in]		param3	3つ目のコールバック引数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -135,7 +120,6 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				String getParam4()
 	///	@return			String param4
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -147,9 +131,7 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setParam4(String param4)
-	///	@param[in]		String param4
-	///	@return			ありません
+	///	@param[in]		param4	4つ目のコールバック引数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -160,7 +142,6 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				String getParam5()
 	///	@return			String param5
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -172,9 +153,7 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setParam5(String param5)
-	///	@param[in]		String param5
-	///	@return			ありません
+	///	@param[in]		param5	5つ目のコールバック引数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -185,8 +164,6 @@ public class FuncsJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			コンストラクタ
-	///	@fn				public FuncsJson()
-	///	@return			ありません
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///

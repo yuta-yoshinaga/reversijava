@@ -8,10 +8,7 @@
 ///
 /// (c) 2018 Yuta Yoshinaga.
 ///
-/// - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
-///   著作権侵害にあたりますので、これを禁止します。
-/// - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-///   当方は一切その責任を負いません。
+/// Released under the MIT License. See the LICENSE file for details.
 ///
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -49,7 +46,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getMin()
 	///	@return			int min
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -61,9 +57,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setMin(int min)
-	///	@param[in]		int min
-	///	@return			ありません
+	///	@param[in]		min	最小値
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -74,7 +68,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getMax()
 	///	@return			int max
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -86,9 +79,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setMax(int max)
-	///	@param[in]		int max
-	///	@return			ありません
+	///	@param[in]		max	最大値
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -99,7 +90,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				double getAvg()
 	///	@return			double avg
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -111,9 +101,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setAvg(double avg)
-	///	@param[in]		double avg
-	///	@return			ありません
+	///	@param[in]		avg	平均
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -124,7 +112,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getPointCnt()
 	///	@return			int pointCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -136,9 +123,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setPointCnt(int pointCnt)
-	///	@param[in]		int pointCnt
-	///	@return			ありません
+	///	@param[in]		pointCnt	置けるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -149,7 +134,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getEdgeCnt()
 	///	@return			int edgeCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -161,9 +145,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setEdgeCnt(int edgeCnt)
-	///	@param[in]		int edgeCnt
-	///	@return			ありません
+	///	@param[in]		edgeCnt	角を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -174,7 +156,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getEdgeSideOneCnt()
 	///	@return			int edgeSideOneCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -186,9 +167,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setEdgeSideOneCnt(int edgeSideOneCnt)
-	///	@param[in]		int edgeSideOneCnt
-	///	@return			ありません
+	///	@param[in]		edgeSideOneCnt	角一つ前を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -199,7 +178,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getEdgeSideTwoCnt()
 	///	@return			int edgeSideTwoCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -211,9 +189,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setEdgeSideTwoCnt(int edgeSideTwoCnt)
-	///	@param[in]		int edgeSideTwoCnt
-	///	@return			ありません
+	///	@param[in]		edgeSideTwoCnt	角二つ前を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -224,7 +200,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getEdgeSideThreeCnt()
 	///	@return			int edgeSideThreeCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -236,9 +211,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setEdgeSideThreeCnt(int edgeSideThreeCnt)
-	///	@param[in]		int edgeSideThreeCnt
-	///	@return			ありません
+	///	@param[in]		edgeSideThreeCnt	角三つ前を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -249,7 +222,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getEdgeSideOtherCnt()
 	///	@return			int edgeSideOtherCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -261,9 +233,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setEdgeSideOtherCnt(int edgeSideOtherCnt)
-	///	@param[in]		int edgeSideOtherCnt
-	///	@return			ありません
+	///	@param[in]		edgeSideOtherCnt	それ以外を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -274,7 +244,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getOwnMin()
 	///	@return			int ownMin
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -286,9 +255,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnMin(int ownMin)
-	///	@param[in]		int ownMin
-	///	@return			ありません
+	///	@param[in]		ownMin	最小値
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -299,7 +266,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getOwnMax()
 	///	@return			int ownMax
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -311,9 +277,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnMax(int ownMax)
-	///	@param[in]		int ownMax
-	///	@return			ありません
+	///	@param[in]		ownMax	最大値
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -324,7 +288,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				double getOwnAvg()
 	///	@return			double ownAvg
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -336,9 +299,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnAvg(double ownAvg)
-	///	@param[in]		double ownAvg
-	///	@return			ありません
+	///	@param[in]		ownAvg	平均
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -349,7 +310,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getOwnPointCnt()
 	///	@return			int ownPointCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -361,9 +321,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnPointCnt(int ownPointCnt)
-	///	@param[in]		int ownPointCnt
-	///	@return			ありません
+	///	@param[in]		ownPointCnt	置けるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -374,7 +332,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getOwnEdgeCnt()
 	///	@return			int ownEdgeCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -386,9 +343,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnEdgeCnt(int ownEdgeCnt)
-	///	@param[in]		int ownEdgeCnt
-	///	@return			ありません
+	///	@param[in]		ownEdgeCnt	角を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -399,7 +354,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getOwnEdgeSideOneCnt()
 	///	@return			int ownEdgeSideOneCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -411,9 +365,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnEdgeSideOneCnt(int ownEdgeSideOneCnt)
-	///	@param[in]		int ownEdgeSideOneCnt
-	///	@return			ありません
+	///	@param[in]		ownEdgeSideOneCnt	角一つ前を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -424,7 +376,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getOwnEdgeSideTwoCnt()
 	///	@return			int ownEdgeSideTwoCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -436,9 +387,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnEdgeSideTwoCnt(int ownEdgeSideTwoCnt)
-	///	@param[in]		int ownEdgeSideTwoCnt
-	///	@return			ありません
+	///	@param[in]		ownEdgeSideTwoCnt	角二つ前を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -449,7 +398,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getOwnEdgeSideThreeCnt()
 	///	@return			int ownEdgeSideThreeCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -461,9 +409,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnEdgeSideThreeCnt(int ownEdgeSideThreeCnt)
-	///	@param[in]		int ownEdgeSideThreeCnt
-	///	@return			ありません
+	///	@param[in]		ownEdgeSideThreeCnt	角三つ前を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -474,7 +420,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getOwnEdgeSideOtherCnt()
 	///	@return			int ownEdgeSideOtherCnt
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -486,9 +431,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setOwnEdgeSideOtherCnt(int ownEdgeSideOtherCnt)
-	///	@param[in]		int ownEdgeSideOtherCnt
-	///	@return			ありません
+	///	@param[in]		ownEdgeSideOtherCnt	それ以外を取れるポイント数
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -499,7 +442,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getBadPoint()
 	///	@return			int badPoint
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -511,9 +453,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setBadPoint(int badPoint)
-	///	@param[in]		int badPoint
-	///	@return			ありません
+	///	@param[in]		badPoint	悪手ポイント
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -524,7 +464,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				int getGoodPoint()
 	///	@return			int goodPoint
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -536,9 +475,7 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setGoodPoint(int goodPoint)
-	///	@param[in]		int goodPoint
-	///	@return			ありません
+	///	@param[in]		goodPoint	良手ポイント
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -549,8 +486,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			コンストラクタ
-	///	@fn				public ReversiAnz()
-	///	@return			ありません
 	///	@author			Yuta Yoshinaga
 	///	@date			2014.07.23
 	///
@@ -562,8 +497,6 @@ public class ReversiAnz implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			リセット
-	///	@fn				public void reset()
-	///	@return			ありません
 	///	@author			Yuta Yoshinaga
 	///	@date			2014.07.23
 	///
