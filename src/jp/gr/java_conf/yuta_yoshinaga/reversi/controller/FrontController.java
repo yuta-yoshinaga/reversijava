@@ -77,7 +77,7 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 			} catch (RuntimeException ex) {
 				System.out.println("setSetting para could not be interpreted");
 			}
-			if (setting == null) {
+			if (setting == null || !setting.checkValues()) {
 				response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			} else {
 				if (rvPlay == null) {
@@ -97,7 +97,7 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 			} else {
 				rvPlay.setmCallbacks(new CallbacksJson());
 				if ("reset".equals(func)) rvPlay.reset();
-				else rvPlay.reversiPlay(Integer.parseInt(request.getParameter("y")), Integer.parseInt(request.getParameter("x")));
+				else rvPlay.reversiPlay(parseCoordinate(request.getParameter("y")), parseCoordinate(request.getParameter("x")));
 				session.setAttribute("rvPlay", rvPlay);
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
@@ -109,6 +109,19 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		String json = JSON.encode(resJson);
 		System.out.println(json);
 		response.getWriter().append(json);
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			座標パラメータを整数に変換
+	///	@param[in]		value	座標文字列
+	///	@return			整数に変換できない場合は -1
+	////////////////////////////////////////////////////////////////////////////////
+	private static int parseCoordinate(String value) {
+		try {
+			return Integer.parseInt(value);
+		} catch (NumberFormatException ex) {
+			return -1;
+		}
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
