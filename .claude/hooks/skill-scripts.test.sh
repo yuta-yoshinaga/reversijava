@@ -135,7 +135,10 @@ chmod +x "$TMP/bin/docker"
 check 'mvn uses init and exec' 0 env DOCKER_ARGS="$TMP/docker-args" XDG_CACHE_HOME="$TMP/cache" PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/mvn.sh" validate
 grep -Fxq run "$TMP/docker-args" && grep -Fxq -- --init "$TMP/docker-args" && grep -Fxq -- --rm "$TMP/docker-args" && grep -Fxq maven:3-eclipse-temurin-25 "$TMP/docker-args" && [[ -d $TMP/cache/reversijava/m2-jdk25 ]] || { echo 'FAIL - Maven did not use the Java 25 image and cache'; FAIL=$((FAIL+1)); }
 
-# Interrupting check.sh must stop the fake Docker process and its child.
+# Interrupting check.sh must stop every process below it, including one that starts
+# while the tree is being stopped. The stand-in for the hook tests keeps starting some.
+mkdir -p "$TMP/check/scripts"
+cp "$ROOT/scripts/check.sh" "$ROOT/scripts/mvn.sh" "$TMP/check/scripts/"
 cat > "$TMP/bin/docker" <<'DOCKER'
 #!/usr/bin/env bash
 sleep 100 &
@@ -143,23 +146,35 @@ printf '%s %s\n' "$$" "$!" >> "$PROCESS_IDS"
 wait
 DOCKER
 chmod +x "$TMP/bin/docker"
-PROCESS_IDS="$TMP/process-ids" XDG_CACHE_HOME="$TMP/cache" PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/check.sh" >"$TMP/check.log" 2>&1 &
+cat > "$TMP/check/scripts/hooks-test.sh" <<'HOOKS'
+#!/usr/bin/env bash
+for _ in {1..100}; do
+  sleep 100 &
+  printf '%s %s\n' "$$" "$!" >> "$PROCESS_IDS"
+  sleep 0.1
+done
+wait
+HOOKS
+# Leave time after each listing, so that a process started then is missed every time
+# unless its parent is already stopped.
+printf '#!/bin/sh\n"%s" "$@"\nsleep 0.3\n' "$(command -v pgrep)" > "$TMP/bin/pgrep"
+chmod +x "$TMP/bin/pgrep"
+chmod +x "$TMP/check/scripts/hooks-test.sh"
+PROCESS_IDS="$TMP/process-ids" XDG_CACHE_HOME="$TMP/cache" PATH="$TMP/bin:$PATH" bash "$TMP/check/scripts/check.sh" >"$TMP/check.log" 2>&1 &
 check_pid=$!
 for _ in {1..100}; do
-  if [[ -f $TMP/process-ids ]] && [[ $(wc -l <"$TMP/process-ids") -ge 3 ]]; then break; fi
+  if [[ -f $TMP/process-ids ]] && [[ $(cut -d' ' -f1 "$TMP/process-ids" | sort -u | wc -l) -ge 2 ]]; then break; fi
   sleep 0.05
 done
 kill -TERM "$check_pid" 2>/dev/null || true
 set +e; wait "$check_pid"; check_rc=$?; set -e
 if [[ $check_rc == 143 ]]; then
   alive=0
-  while read -r docker_pid child_pid; do
-    for pid in "$docker_pid" "$child_pid"; do
-      state=$(ps -o stat= -p "$pid" 2>/dev/null || true)
-      [[ -n $state && $state != Z* ]] && { echo "child $pid state=$state"; alive=1; }
-    done
-  done <"$TMP/process-ids"
-  if [[ $alive == 0 ]]; then echo 'ok - check.sh stops child processes on TERM'; PASS=$((PASS+1)); else echo 'FAIL - check.sh left child processes'; cat "$TMP/check.log"; cat "$TMP/process-ids" 2>/dev/null || true; FAIL=$((FAIL+1)); fi
+  for pid in $(tr ' ' '\n' <"$TMP/process-ids" | sort -u); do
+    state=$(ps -o stat= -p "$pid" 2>/dev/null || true)
+    [[ -n $state && $state != Z* ]] && { echo "child $pid state=$state"; kill -KILL "$pid" 2>/dev/null || true; alive=1; }
+  done
+  if [[ $alive == 0 ]]; then echo 'ok - check.sh stops child processes on TERM'; PASS=$((PASS+1)); else echo 'FAIL - check.sh left child processes'; cat "$TMP/check.log"; FAIL=$((FAIL+1)); fi
 else echo "FAIL - check.sh TERM exit was $check_rc"; cat "$TMP/check.log"; FAIL=$((FAIL+1)); fi
 [[ $FAIL == 0 ]] || exit 1
 echo "$PASS passed, $FAIL failed"
