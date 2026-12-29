@@ -1,4 +1,4 @@
-FROM maven:3-eclipse-temurin-21 AS build
+FROM maven:3-eclipse-temurin-25 AS build
 
 WORKDIR /build
 COPY pom.xml ./
@@ -9,7 +9,7 @@ COPY WebContent/ ./WebContent/
 # size and date, so browsers would keep an old file when a new one has the same size.
 RUN mvn -B -ntp package -DskipTests -Dproject.build.outputTimestamp=$(date +%s)
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 RUN addgroup -S reversi && adduser -S -G reversi reversi \
     && mkdir -p /app/work \

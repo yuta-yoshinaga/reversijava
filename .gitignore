@@ -1,7 +1,5 @@
 /target/
-/build/
 /Doxygen/html/
-/target-jdk8/
 
 __pycache__/
 .claude/settings.local.json
