@@ -352,6 +352,7 @@ public class ReversiPlay implements Serializable
 					this.execMessage(ReversiConst.LC_MSG_ERASE_INFO_ALL, null);
 				}
 				this.sendDrawMsg(y, x);														// 描画
+				this.sendLastMove();
 				this.drawUpdate(ReversiConst.DEF_ASSIST_OFF);								// その他コマ描画
 				if (this.mReversi.getGameEndSts() == 0) {
 					if (tmpCol == ReversiConst.REVERSI_STS_BLACK) tmpCol = ReversiConst.REVERSI_STS_WHITE;
@@ -486,6 +487,10 @@ public class ReversiPlay implements Serializable
 			else if (whi < blk) tmpMsg2 = "プレイヤー1の勝ちです。";
 			else tmpMsg2 = "プレイヤー2の勝ちです。";
 		}
+		int winner = blk == whi ? ReversiConst.REVERSI_STS_NONE : (blk > whi ? ReversiConst.REVERSI_STS_BLACK : ReversiConst.REVERSI_STS_WHITE);
+		int player = this.mSetting.getmMode() == ReversiConst.DEF_MODE_ONE ? this.mSetting.getmPlayer() : 0;
+		int level = this.mSetting.getmMode() == ReversiConst.DEF_MODE_ONE ? this.mSetting.getmType() : 0;
+		if (this.mDelegate != null) this.mCallbacks.getFuncs().add(this.mDelegate.GameResult(winner, player, level));
 		this.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = " + blk + " プレイヤー2 = " + whi + tmpMsg2);
 	}
 
@@ -806,6 +811,7 @@ public class ReversiPlay implements Serializable
 					if (this.mReversi.setMasuSts(color, setY, setX) == 0) {
 						if (this.mSetting.getmType() == ReversiConst.DEF_TYPE_HARD) this.mReversi.AnalysisReversi(this.mPassEnaB, this.mPassEnaW);
 						this.sendDrawMsg(setY, setX);								// 描画
+						this.sendLastMove();
 						update = 1;
 					}
 				}
@@ -873,6 +879,8 @@ public class ReversiPlay implements Serializable
 			// *** メッセージ送信 *** //
 			this.execMessage(ReversiConst.LC_MSG_ERASE_INFO_ALL, null);
 		}
+		// *** メッセージ送信 *** //
+		this.sendLastMove();
 		// *** メッセージ送信 *** //
 		this.execMessage(ReversiConst.LC_MSG_CUR_COL, null);
 		// *** メッセージ送信 *** //
@@ -949,6 +957,7 @@ public class ReversiPlay implements Serializable
 			}
 			// *** メッセージ送信 *** //
 			this.execMessage(ReversiConst.LC_MSG_ERASE_ALL, null);
+			this.sendLastMove();
 
 			// *** マス描画 *** //
 			int bCnt2, wCnt2, bEnd, wEnd;
@@ -982,6 +991,21 @@ public class ReversiPlay implements Serializable
 			ret = 0;
 		}
 		return ret;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			最後の着手位置を送信。終了アニメーションは石を並べ替えるので、そのあとは位置なし(-1)
+	////////////////////////////////////////////////////////////////////////////////
+	private void sendLastMove()
+	{
+		int y = -1;
+		int x = -1;
+		if (!(this.ended() && this.mSetting.getmEndAnim() == ReversiConst.DEF_END_ANIM_ON) && this.mReversi.getHistoryCnt() > 0) {
+			ReversiPoint point = this.mReversi.getHistory(this.mReversi.getHistoryCnt() - 1).getPoint();
+			y = point.getY();
+			x = point.getX();
+		}
+		if (this.mDelegate != null) this.mCallbacks.getFuncs().add(this.mDelegate.LastMove(y, x));
 	}
 
 	////////////////////////////////////////////////////////////////////////////////

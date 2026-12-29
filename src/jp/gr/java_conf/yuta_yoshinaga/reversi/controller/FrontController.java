@@ -231,4 +231,38 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		return funcs;
 	}
 
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			最後の着手位置
+	///	@param[in]		y	Y座標
+	///	@param[in]		x	X座標
+	///	@return			FuncsJson
+	////////////////////////////////////////////////////////////////////////////////
+	public FuncsJson LastMove(int y, int x)
+	{
+		FuncsJson funcs = new FuncsJson();
+		funcs.setFunc("LastMove");
+		funcs.setParam1(String.valueOf(y));
+		funcs.setParam2(String.valueOf(x));
+		System.out.println("LastMove y = " + y + " x = " + x);
+		return funcs;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			対局結果
+	///	@param[in]		winner	勝者の色。引き分けは 0
+	///	@param[in]		player	プレイヤーの色
+	///	@param[in]		level	CPU の強さ
+	///	@return			FuncsJson
+	////////////////////////////////////////////////////////////////////////////////
+	public FuncsJson GameResult(int winner, int player, int level)
+	{
+		FuncsJson funcs = new FuncsJson();
+		funcs.setFunc("GameResult");
+		funcs.setParam1(String.valueOf(winner));
+		funcs.setParam2(String.valueOf(player));
+		funcs.setParam3(String.valueOf(level));
+		System.out.println("GameResult winner = " + winner + " player = " + player + " level = " + level);
+		return funcs;
+	}
+
 }
