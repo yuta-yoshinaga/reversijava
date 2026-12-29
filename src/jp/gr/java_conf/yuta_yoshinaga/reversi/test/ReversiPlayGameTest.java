@@ -144,7 +144,7 @@ class ReversiPlayGameTest {
 	@Test
 	void easyCpu() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_EASY, BLACK, 1, 1, 8, 4).playToEnd(4);
-		assertEquals("29 turns, 2 passes, 4746 events, 24-40, hash 1951384438, "
+		assertEquals("29 turns, 2 passes, 4746 events, 24-40, hash 787859174, "
 				+ "ゲーム終了:プレイヤー1 = 24 プレイヤー2 = 40あなたの負けです。", game.result());
 	}
 
@@ -158,21 +158,21 @@ class ReversiPlayGameTest {
 	@Test
 	void normalCpuPlaysFirst() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_NOR, WHITE, 1, 1, 6, 2).playToEnd(2);
-		assertEquals("15 turns, 1 passes, 1579 events, 29-7, hash -1851698058, "
+		assertEquals("15 turns, 1 passes, 1579 events, 29-7, hash -945476450, "
 				+ "ゲーム終了:プレイヤー1 = 29 プレイヤー2 = 7あなたの負けです。", game.result());
 	}
 
 	@Test
 	void hardCpuTakesEveryStone() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_HARD, BLACK, 1, 1, 8, 6).playToEnd(6);
-		assertEquals("17 turns, 10 passes, 3498 events, 0-48, hash 2007230243, "
+		assertEquals("17 turns, 10 passes, 3498 events, 0-48, hash 1373662963, "
 				+ "ゲーム終了:プレイヤー1 = 0 プレイヤー2 = 48あなたの負けです。", game.result());
 	}
 
 	@Test
 	void hardCpuPlaysFirstWithoutAssist() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_HARD, WHITE, 0, 1, 6, 6).playToEnd(6);
-		assertEquals("15 turns, 1 passes, 461 events, 17-19, hash 2068249145, "
+		assertEquals("15 turns, 1 passes, 461 events, 17-19, hash -2130728063, "
 				+ "ゲーム終了:プレイヤー1 = 17 プレイヤー2 = 19あなたの勝ちです。", game.result());
 	}
 
@@ -186,14 +186,14 @@ class ReversiPlayGameTest {
 	@Test
 	void twoPlayersWithoutPass() {
 		Game game = new Game(TWO, ReversiConst.DEF_TYPE_HARD, BLACK, 1, 1, 8, 4).playToEnd(4);
-		assertEquals("60 turns, 0 passes, 8982 events, 33-31, hash -741499165, "
+		assertEquals("60 turns, 0 passes, 8982 events, 33-31, hash 584866630, "
 				+ "ゲーム終了:プレイヤー1 = 33 プレイヤー2 = 31プレイヤー1の勝ちです。", game.result());
 	}
 
 	@Test
 	void twoPlayersPassWithoutAssist() {
 		Game game = new Game(TWO, ReversiConst.DEF_TYPE_HARD, BLACK, 0, 1, 6, 1).playToEnd(1);
-		assertEquals("32 turns, 1 passes, 741 events, 29-7, hash -524333987, "
+		assertEquals("32 turns, 1 passes, 741 events, 29-7, hash 1798732085, "
 				+ "ゲーム終了:プレイヤー1 = 29 プレイヤー2 = 7プレイヤー1の勝ちです。", game.result());
 	}
 

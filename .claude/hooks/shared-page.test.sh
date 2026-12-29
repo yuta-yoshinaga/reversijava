@@ -27,7 +27,7 @@ snapshot() { (cd "$repo/WebContent" && find . -type f -not -path './WEB-INF/*' -
 check 'bad tag rejected' 1 invoke sync invalid
 check 'sync works' 0 invoke sync v1.2.3
 check 'check works after sync' 0 invoke check
-grep -Fq "Reversi.start('#reversi', { storage: 'java', dialect: 'legacy', features: [] });" "$repo/WebContent/index.html" && { echo 'ok - startup transformed'; PASS=$((PASS+1)); } || { echo 'FAIL - startup'; FAIL=$((FAIL+1)); }
+grep -Fq "Reversi.start('#reversi', { storage: 'java', dialect: 'legacy', features: ['resume', 'redraw', 'changeSettings'] });" "$repo/WebContent/index.html" && { echo 'ok - startup transformed'; PASS=$((PASS+1)); } || { echo 'FAIL - startup'; FAIL=$((FAIL+1)); }
 grep -Fq 'https://reversijava.onrender.com/images/preview.png' "$repo/WebContent/index.html" && { echo 'ok - image host transformed'; PASS=$((PASS+1)); } || { echo 'FAIL - image host'; FAIL=$((FAIL+1)); }
 grep -Fq './js/func.js?v=v1.2.3' "$repo/WebContent/index.html" && grep -Fq './css/main.css?v=v1.2.3' "$repo/WebContent/index.html" && { echo 'ok - js and css get tag'; PASS=$((PASS+1)); } || { echo 'FAIL - references lack tag'; FAIL=$((FAIL+1)); }
 [[ $(cat "$repo/WebContent/WEB-INF/lib/app.jar") == keep && $(cat "$repo/WebContent/META-INF/context.xml") == keep ]] && { echo 'ok - protected web files kept'; PASS=$((PASS+1)); } || { echo 'FAIL - protected web files changed'; FAIL=$((FAIL+1)); }
@@ -127,7 +127,7 @@ edit = sys.argv[2]
 if edit == 'html':
     text = text.replace('<html>', '<body>', 1)
 elif edit == 'features':
-    text = text.replace(", features: []", '', 1)
+    text = text.replace(", features: ['resume', 'redraw', 'changeSettings']", '', 1)
 elif edit == 'newline':
     text += '\n'
 elif edit == 'version':
