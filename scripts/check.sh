@@ -3,12 +3,16 @@ set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 pids=()
+# Pause each process before listing its children, so that it cannot start another one
+# that the list would miss.
 stop_tree() {
   local pid=$1 child
+  kill -STOP "$pid" 2>/dev/null || return 0
   while read -r child; do
     [[ -n $child ]] && stop_tree "$child"
   done < <(pgrep -P "$pid" 2>/dev/null || true)
   kill -TERM "$pid" 2>/dev/null || true
+  kill -CONT "$pid" 2>/dev/null || true
 }
 cleanup() {
   local pid
