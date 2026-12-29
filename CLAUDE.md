@@ -18,6 +18,8 @@ scripts/mvn.sh <args>
 scripts/smoke-image.sh <image>       # check that a built image serves a game
 scripts/shared-page.sh sync <tag>    # copy a reversigo shared page release
 scripts/shared-page.sh check         # compare with scripts/shared-page.version
+scripts/shared-hooks.sh sync <sha>   # copy the shared hooks from go_trumpcards
+scripts/shared-hooks.sh check        # compare with scripts/shared-hooks.conf
 scripts/hooks-test.sh                # after editing .claude/
 scripts/check.sh                     # Java and hook tests in parallel
 ```
@@ -48,6 +50,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 - Line endings are mixed. `pom.xml`, `FrontController.java`, `ReversiPlay.java`, `ReversiConst.java`, `ReversiSetting.java`, and the tests use CRLF. Preserve the existing endings in each file.
 - `.github/workflows/api-docs.yml` generates API documentation from `Doxygen/Doxyfile.doxy` and publishes it to https://yuta-yoshinaga.github.io/reversijava/ on every push to `develop`. Pull requests only check that the documentation can be generated. Do not commit generated `Doxygen/html/` files. Keep only README images in `docs/`.
 - `WebContent/{js,css,images,fonts}`, `manifest.json`, and `index.html` are copies of reversigo. Do not edit them by hand; use `scripts/shared-page.sh sync <tag>`.
+- The files listed in `.claude/hooks/shared-hooks.manifest` are copies of go_trumpcards, and CI fails when one differs. Do not edit them by hand. Fix them in go_trumpcards, then run `scripts/shared-hooks.sh sync <sha>` with a commit on its `develop` branch. Keep Java-specific checks in `java-commit-gate.sh`.
 
 ## Git workflow
 
