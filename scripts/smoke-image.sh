@@ -41,8 +41,23 @@ status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -c "$fresh" -b "$
 [[ $status == 409 ]] || fail 'new session reset returns 409'
 rm -f "$fresh"
 para='{"mMode":1,"mType":2,"mPlayer":1,"mAssist":1,"mGameSpd":0,"mEndAnim":1,"mMasuCntMenu":0,"mMasuCnt":8,"mPlayCpuInterVal":0,"mPlayDrawInterVal":0,"mEndDrawInterVal":100,"mEndInterVal":500,"mTheme":"Cerulean","mPlayerColor1":"#000000","mPlayerColor2":"#ffffff","mBackGroundColor":"#00ff00","mBorderColor":"#000000"}'
-start=$(curl -fsS --max-time 10 -c "$cookie" -b "$cookie" --data-urlencode 'func=setSetting' --data-urlencode "para=$para" "$base/FrontController")
+cookie_headers=$(mktemp)
+start=$(curl -fsS --max-time 10 -D "$cookie_headers" -c "$cookie" -b "$cookie" --data-urlencode 'func=setSetting' --data-urlencode "para=$para" "$base/FrontController")
 [[ $start == *'[SUCCESS]'* ]] || fail 'setSetting succeeds'
+set_cookie=$(tr -d '\r' < "$cookie_headers" | grep -i '^Set-Cookie: JSESSIONID=' | head -n 1)
+[[ $set_cookie == *HttpOnly* && $set_cookie == *SameSite=Lax* && $set_cookie != *Secure* ]] || fail 'plain session cookie has HttpOnly and SameSite=Lax without Secure'
+rm -f "$cookie_headers"
+forwarded_cookie=$(mktemp)
+forwarded_headers=$(mktemp)
+forwarded_start=$(curl -fsS --max-time 10 -D "$forwarded_headers" -c "$forwarded_cookie" -b "$forwarded_cookie" -H 'X-Forwarded-Proto: https' --data-urlencode 'func=setSetting' --data-urlencode "para=$para" "$base/FrontController")
+[[ $forwarded_start == *'[SUCCESS]'* ]] || fail 'forwarded setSetting succeeds'
+forwarded_set_cookie=$(tr -d '\r' < "$forwarded_headers" | grep -i '^Set-Cookie: JSESSIONID=' | head -n 1)
+[[ $forwarded_set_cookie == *HttpOnly* && $forwarded_set_cookie == *SameSite=Lax* && $forwarded_set_cookie == *Secure* ]] || fail 'forwarded session cookie has Secure'
+rm -f "$forwarded_cookie" "$forwarded_headers"
+external_status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -c "$cookie" -b "$cookie" -H 'Origin: https://example.com' -d 'func=reset' "$base/FrontController")
+[[ $external_status == 403 ]] || fail 'external Origin reset returns 403'
+local_status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -c "$cookie" -b "$cookie" -H "Origin: https://$(docker port "$id" 8080/tcp | head -n 1)" -d 'func=reset' "$base/FrontController")
+[[ $local_status != 403 ]] || fail 'same Host Origin reset is allowed'
 play=$(curl -fsS --max-time 10 -c "$cookie" -b "$cookie" -d 'func=reversiPlay&y=2&x=4' "$base/FrontController")
 [[ $play == *'[SUCCESS]'* && $play == *DrawSingle* ]] || fail 'legacy move y=2 x=4 succeeds and draws'
 invalid=$(curl -fsS --max-time 10 -c "$cookie" -b "$cookie" -d 'func=reversiPlay&y=2&x=4' "$base/FrontController")
