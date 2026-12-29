@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.FrontController;
 import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.NoCacheFilter;
+import jp.gr.java_conf.yuta_yoshinaga.reversi.model.ReversiPlay;
 import net.arnx.jsonic.JSON;
 
 /** Checks the replies that the shared page of reversigo relies on. */
@@ -47,6 +48,32 @@ class FrontControllerTest {
 				if (func.equals(event.get("func"))) count++;
 			}
 			return count;
+		}
+
+		String value(String func, int param) {
+			for (Map<String, Object> event : funcs) {
+				if (func.equals(event.get("func"))) return (String) event.get("param" + param);
+			}
+			return "";
+		}
+
+		Map<String, String> lastMarks() {
+			Map<String, String> marks = new HashMap<String, String>();
+			for (Map<String, Object> event : funcs) {
+				if ("DrawSingle".equals(event.get("func"))) {
+					marks.put(event.get("param1") + "," + event.get("param2"), (String) event.get("param4"));
+				}
+			}
+			return marks;
+		}
+
+		String stoneAt(String y, String x) {
+			for (Map<String, Object> event : funcs) {
+				if ("DrawSingle".equals(event.get("func")) && y.equals(event.get("param1")) && x.equals(event.get("param2"))) {
+					return (String) event.get("param3");
+				}
+			}
+			return "";
 		}
 
 		String dialog() {
@@ -217,6 +244,79 @@ class FrontControllerTest {
 		assertEquals(200, outside20.status);
 		assertEquals("エラー", outside20.dialog());
 		assertEquals("", post("func", "reversiPlay", "y", "8", "x", "10").dialog());
+	}
+
+	@Test
+	void resumeStartsNewGameWithoutGameAndContinuesMatchingGame() throws Exception {
+		Reply start = post("func", "resume", "para", PARA);
+		assertEquals("プレイヤー1の番です ", start.value("CurColMsg", 1));
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		Reply resumed = post("func", "resume", "para", PARA);
+		assertEquals("プレイヤー2の番です ", resumed.value("CurColMsg", 1));
+		assertEquals("1", resumed.stoneAt("1", "3"));
+	}
+
+	@Test
+	void resumeStartsNewGameWhenGameIdentityChanges() throws Exception {
+		String[] changed = {
+				PARA.replace("\"mMode\":1", "\"mMode\":0"),
+				PARA.replace("\"mType\":2", "\"mType\":1"),
+				PARA.replace("\"mPlayer\":1", "\"mPlayer\":2"),
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":8")
+		};
+		for (String para : changed) {
+			post("func", "setSetting", "para", PARA);
+			post("func", "reversiPlay", "y", "1", "x", "3");
+			Reply resumed = post("func", "resume", "para", para);
+			assertEquals("0", resumed.stoneAt("1", "3"));
+		}
+	}
+
+	@Test
+	void resumeAndRedrawKeepAssistMarksOff() throws Exception {
+		String para = PARA.replace("\"mAssist\":1", "\"mAssist\":0");
+		post("func", "setSetting", "para", PARA);
+		assertEquals("1", post("func", "reversiPlay", "y", "1", "x", "3").stoneAt("1", "3"));
+		for (Reply reply : new Reply[] { post("func", "resume", "para", para), post("func", "redraw") }) {
+			assertEquals(36, reply.lastMarks().size());
+			assertEquals("1", reply.stoneAt("1", "3"));
+			for (String mark : reply.lastMarks().values()) assertEquals("0", mark);
+		}
+	}
+
+	@Test
+	void endedGameCannotResumeAndRedrawSendsOneResultWithoutMarks() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		ReversiPlay play = (ReversiPlay) session.get("rvPlay");
+		play.setmGameEndSts(1);
+		Reply resumed = post("func", "resume", "para", PARA);
+		assertEquals("プレイヤー1の番です ", resumed.value("CurColMsg", 1));
+		play = (ReversiPlay) session.get("rvPlay");
+		play.setmGameEndSts(1);
+		Reply redrawn = post("func", "redraw");
+		assertEquals(1, redrawn.count("ViewMsgDlg"));
+		assertEquals("ゲーム終了", redrawn.dialog());
+		assertEquals(36, redrawn.lastMarks().size());
+		for (String mark : redrawn.lastMarks().values()) assertEquals("0", mark);
+	}
+
+	@Test
+	void invalidResumeKeepsTheCurrentGame() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		assertRefused(400, post("func", "resume", "para", "{"));
+		assertEquals("", post("func", "reversiPlay", "y", "1", "x", "2").dialog());
+	}
+
+	@Test
+	void redrawConflictsWithoutGameAndRedrawsWithoutChangingIt() throws Exception {
+		assertRefused(409, post("func", "redraw"));
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		Reply redrawn = post("func", "redraw");
+		assertEquals(36, redrawn.lastMarks().size());
+		assertEquals("プレイヤー2の番です ", redrawn.value("CurColMsg", 1));
+		assertEquals("", post("func", "reversiPlay", "y", "1", "x", "2").dialog());
 	}
 
 	@Test

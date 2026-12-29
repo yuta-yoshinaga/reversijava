@@ -307,4 +307,49 @@ class ReversiPlayTest extends ReversiPlay
 		assertTrue(flag);
 	}
 
+	/** Checks end animation intervals for each speed and board size. */
+	@Test
+	void endDrawIntervalsUseServerSpeedAndBoardSize() {
+		int[][] expected = { { 27, 83, 166 }, { 15, 46, 93 }, { 3, 11, 23 } };
+		int[] sizes = { 6, 8, 16 };
+		for (int sizeIndex = 0; sizeIndex < sizes.length; sizeIndex++) {
+			for (int speed = 0; speed < 3; speed++) {
+				ReversiPlay play = new ReversiPlay();
+				ReversiSetting setting = new ReversiSetting();
+				setting.setmMasuCnt(sizes[sizeIndex]);
+				setting.setmGameSpd(speed);
+				setting.setmEndDrawInterVal(9999);
+				play.setmSetting(setting);
+				play.reset();
+				assertEquals(expected[sizeIndex][speed], setting.getmEndDrawInterVal());
+			}
+		}
+	}
+
+	/** Checks speed changes keep the current board and turn. */
+	@Test
+	void continueGameChangesSpeedWithoutChangingBoardOrTurn() {
+		ReversiPlay play = new ReversiPlay();
+		ReversiSetting initial = new ReversiSetting();
+		initial.setmMode(ReversiConst.DEF_MODE_TWO);
+		initial.setmMasuCnt(6);
+		play.setmSetting(initial);
+		play.reset();
+		play.reversiPlay(1, 3);
+		int turn = play.getmCurColor();
+		int[][] board = new int[6][6];
+		for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) board[y][x] = play.getmReversi().getMasuSts(y, x);
+		ReversiSetting changed = new ReversiSetting();
+		changed.setmMode(ReversiConst.DEF_MODE_TWO);
+		changed.setmMasuCnt(6);
+		changed.setmGameSpd(ReversiConst.DEF_GAME_SPD_MID);
+		assertEquals(true, play.continueGame(changed));
+		assertEquals(turn, play.getmCurColor());
+		assertEquals(83, changed.getmEndDrawInterVal());
+		for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) assertEquals(board[y][x], play.getmReversi().getMasuSts(y, x));
+		play.setmGameEndSts(1);
+		assertEquals(true, play.ended());
+		assertEquals(false, play.continueGame(changed));
+	}
+
 }

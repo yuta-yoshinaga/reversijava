@@ -29,7 +29,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 ## Architecture
 
 - `src/jp/gr/java_conf/yuta_yoshinaga/reversi/model/` contains game rules, play control, settings, and JSON callback data.
-- `src/jp/gr/java_conf/yuta_yoshinaga/reversi/controller/FrontController.java` is the servlet for `POST /FrontController`. Its `func` parameter can be `setSetting`, `reset`, or `reversiPlay`.
+- `src/jp/gr/java_conf/yuta_yoshinaga/reversi/controller/FrontController.java` is the servlet for `POST /FrontController`. Its `func` parameter can be `setSetting`, `resume`, `reset`, `reversiPlay`, or `redraw`.
 - The board state is stored in the server HTTP session as a `ReversiPlay` value under the key `rvPlay`.
 - `FrontController` implements `ReversiPlayInterface`. `ReversiPlay` calls it through `ReversiPlayDelegate` to collect callback data. The response is JSON with a callback list.
 - CPU moves use `java.util.Random`. `ReversiPlay.setR` can replace the random source for a test.

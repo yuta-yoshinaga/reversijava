@@ -458,28 +458,7 @@ public class ReversiPlay implements Serializable
 			int waitTime = this.gameEndAnimExec();					// 終了アニメ実行
 			this.mPlayLock = 1;
 			this.WaitLocal(waitTime);
-			// *** ゲーム終了メッセージ *** //
-			String tmpMsg1, tmpMsg2, msgStr;
-			int blk, whi;
-			blk = this.mReversi.getBetCnt(ReversiConst.REVERSI_STS_BLACK);
-			whi = this.mReversi.getBetCnt(ReversiConst.REVERSI_STS_WHITE);
-			tmpMsg1 = "プレイヤー1 = " + blk + " プレイヤー2 = " + whi;
-			if (this.mSetting.getmMode() == ReversiConst.DEF_MODE_ONE) {
-				if (whi == blk) tmpMsg2 = "引き分けです。";
-				else if (whi < blk) {
-					if (this.mCurColor == ReversiConst.REVERSI_STS_BLACK) tmpMsg2 = "あなたの勝ちです。";
-					else tmpMsg2 = "あなたの負けです。";
-				} else {
-					if (this.mCurColor == ReversiConst.REVERSI_STS_WHITE) tmpMsg2 = "あなたの勝ちです。";
-					else tmpMsg2 = "あなたの負けです。";
-				}
-			} else {
-				if (whi == blk) tmpMsg2 = "引き分けです。";
-				else if (whi < blk) tmpMsg2 = "プレイヤー1の勝ちです。";
-				else tmpMsg2 = "プレイヤー2の勝ちです。";
-			}
-			msgStr = tmpMsg1 + tmpMsg2;
-			this.ViewMsgDlgLocal("ゲーム終了", msgStr);
+			this.sendResult();
 
 			if (this.mSetting.getmEndAnim() == ReversiConst.DEF_END_ANIM_ON) {
 				// *** メッセージ送信 *** //
@@ -488,6 +467,83 @@ public class ReversiPlay implements Serializable
 				this.execMessage(ReversiConst.LC_MSG_CUR_STS, null);
 			}
 		}
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			結果メッセージ送信
+	////////////////////////////////////////////////////////////////////////////////
+	private void sendResult()
+	{
+		int blk = this.mReversi.getBetCnt(ReversiConst.REVERSI_STS_BLACK);
+		int whi = this.mReversi.getBetCnt(ReversiConst.REVERSI_STS_WHITE);
+		String tmpMsg2;
+		if (this.mSetting.getmMode() == ReversiConst.DEF_MODE_ONE) {
+			if (whi == blk) tmpMsg2 = "引き分けです。";
+			else if (whi < blk) tmpMsg2 = this.mCurColor == ReversiConst.REVERSI_STS_BLACK ? "あなたの勝ちです。" : "あなたの負けです。";
+			else tmpMsg2 = this.mCurColor == ReversiConst.REVERSI_STS_WHITE ? "あなたの勝ちです。" : "あなたの負けです。";
+		} else {
+			if (whi == blk) tmpMsg2 = "引き分けです。";
+			else if (whi < blk) tmpMsg2 = "プレイヤー1の勝ちです。";
+			else tmpMsg2 = "プレイヤー2の勝ちです。";
+		}
+		this.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = " + blk + " プレイヤー2 = " + whi + tmpMsg2);
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			ゲーム終了判定
+	///	@return			終了時は true
+	////////////////////////////////////////////////////////////////////////////////
+	public boolean ended()
+	{
+		return this.mGameEndSts != 0;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			現在の対局設定で続行
+	///	@param[in]		setting	新しい設定
+	///	@return			続行できた場合は true
+	////////////////////////////////////////////////////////////////////////////////
+	public boolean continueGame(ReversiSetting setting)
+	{
+		if (this.ended() || this.mSetting.getmMode() != setting.getmMode()
+				|| this.mSetting.getmType() != setting.getmType()
+				|| this.mSetting.getmPlayer() != setting.getmPlayer()
+				|| this.mSetting.getmMasuCnt() != setting.getmMasuCnt()) return false;
+		this.mSetting = setting;
+		this.applyGameSpd();
+		this.redraw();
+		return true;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			対局盤面を再描画
+	////////////////////////////////////////////////////////////////////////////////
+	public void redraw()
+	{
+		this.drawUpdateForcibly(this.ended() ? ReversiConst.DEF_ASSIST_OFF : this.mSetting.getmAssist());
+		if (this.ended()) this.sendResult();
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			ゲーム速度設定を反映
+	////////////////////////////////////////////////////////////////////////////////
+	private void applyGameSpd()
+	{
+		int end = ReversiConst.DEF_GAME_SPD_SLOW_END;
+		if (this.mSetting.getmGameSpd() == ReversiConst.DEF_GAME_SPD_FAST) {
+			this.mSetting.setmPlayDrawInterVal(ReversiConst.DEF_GAME_SPD_FAST_VAL);
+			this.mSetting.setmPlayCpuInterVal(ReversiConst.DEF_GAME_SPD_FAST_VAL2);
+			end = ReversiConst.DEF_GAME_SPD_FAST_END;
+		} else if (this.mSetting.getmGameSpd() == ReversiConst.DEF_GAME_SPD_MID) {
+			this.mSetting.setmPlayDrawInterVal(ReversiConst.DEF_GAME_SPD_MID_VAL);
+			this.mSetting.setmPlayCpuInterVal(ReversiConst.DEF_GAME_SPD_MID_VAL2);
+			end = ReversiConst.DEF_GAME_SPD_MID_END;
+		} else {
+			this.mSetting.setmPlayDrawInterVal(ReversiConst.DEF_GAME_SPD_SLOW_VAL);
+			this.mSetting.setmPlayCpuInterVal(ReversiConst.DEF_GAME_SPD_SLOW_VAL2);
+		}
+		int size = this.mSetting.getmMasuCnt();
+		this.mSetting.setmEndDrawInterVal(end / (size * size));
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
@@ -833,16 +889,7 @@ public class ReversiPlay implements Serializable
 	{
 		this.mPassEnaB = 0;
 		this.mPassEnaW = 0;
-		if (this.mSetting.getmGameSpd() == ReversiConst.DEF_GAME_SPD_FAST) {
-			this.mSetting.setmPlayDrawInterVal(ReversiConst.DEF_GAME_SPD_FAST_VAL);					// 描画のインターバル(msec)
-			this.mSetting.setmPlayCpuInterVal(ReversiConst.DEF_GAME_SPD_FAST_VAL2);					// CPU対戦時のインターバル(msec)
-		} else if (this.mSetting.getmGameSpd() == ReversiConst.DEF_GAME_SPD_MID) {
-			this.mSetting.setmPlayDrawInterVal( ReversiConst.DEF_GAME_SPD_MID_VAL);					// 描画のインターバル(msec)
-			this.mSetting.setmPlayCpuInterVal(ReversiConst.DEF_GAME_SPD_MID_VAL2);					// CPU対戦時のインターバル(msec)
-		} else {
-			this.mSetting.setmPlayDrawInterVal(ReversiConst.DEF_GAME_SPD_SLOW_VAL);					// 描画のインターバル(msec)
-			this.mSetting.setmPlayCpuInterVal(ReversiConst.DEF_GAME_SPD_SLOW_VAL2);					// CPU対戦時のインターバル(msec)
-		}
+		this.applyGameSpd();
 
 		this.mCurColor = this.mSetting.getmPlayer();
 		if (this.mSetting.getmMode() == ReversiConst.DEF_MODE_TWO) this.mCurColor = ReversiConst.REVERSI_STS_BLACK;

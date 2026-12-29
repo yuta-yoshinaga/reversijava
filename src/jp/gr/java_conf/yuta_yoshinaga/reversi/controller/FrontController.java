@@ -69,7 +69,7 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		HttpSession session = request.getSession(true);
 		String func = request.getParameter("func");
 		ReversiPlay rvPlay = (ReversiPlay) session.getAttribute("rvPlay");
-		if ("setSetting".equals(func)) {
+		if ("setSetting".equals(func) || "resume".equals(func)) {
 			String para = request.getParameter("para");
 			ReversiSetting setting = null;
 			try {
@@ -80,14 +80,26 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 			if (setting == null || !setting.checkValues()) {
 				response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			} else {
-				if (rvPlay == null) {
+				boolean started = rvPlay != null;
+				if (!started) {
 					rvPlay = new ReversiPlay();
 					rvPlay.setmDelegate(new ReversiPlayDelegate((ReversiPlayInterface)this));
 				}
 				rvPlay.setmCallbacks(new CallbacksJson());
-				rvPlay.setmSetting(setting);
-				rvPlay.reset();
+				if (!started || !"resume".equals(func) || !rvPlay.continueGame(setting)) {
+					rvPlay.setmSetting(setting);
+					rvPlay.reset();
+				}
 				session.setAttribute("rvPlay", rvPlay);
+				resJson.setAuth("[SUCCESS]");
+				resJson.setCallbacks(rvPlay.getmCallbacks());
+			}
+		} else if ("redraw".equals(func)) {
+			if (rvPlay == null) {
+				response.setStatus(HttpServletResponse.SC_CONFLICT);
+			} else {
+				rvPlay.setmCallbacks(new CallbacksJson());
+				rvPlay.redraw();
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
