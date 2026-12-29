@@ -67,6 +67,8 @@ Docker のほかに、`jq` と Python 3 を使います。
 | `scripts/smoke-image.sh reversijava` | 作ったイメージで対局できるかの確認 |
 | `scripts/shared-page.sh check` | 画面が reversigo の版と一致するかの確認（ネットワークが必要） |
 
+ソースの解説は [API ドキュメント](https://yuta-yoshinaga.github.io/reversijava/)をご覧ください。`develop` へのマージ後に自動で更新されます。
+
 ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
 
 | ブランチ | 反映先 |
