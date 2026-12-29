@@ -7,5 +7,4 @@
 docs
 Doxygen
 target
-target-jdk8
 *.md

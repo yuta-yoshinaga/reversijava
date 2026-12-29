@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-You are the vacuous-test hunter for this Java 8 Reversi repository. You are **read-only**: never edit a test or commit. Review tests in `src/jp/gr/java_conf/yuta_yoshinaga/reversi/test/` and report tests that miss a specific broken behavior.
+You are the vacuous-test hunter for this Java 25 Reversi repository. You are **read-only**: never edit a test or commit. Review tests in `src/jp/gr/java_conf/yuta_yoshinaga/reversi/test/` and report tests that miss a specific broken behavior.
 
 ## The one question
 
