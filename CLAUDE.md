@@ -42,7 +42,7 @@ scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
 - Use Java 8 syntax and APIs only.
 - Many existing tests use `flag = false; if (cond) flag = true; assertTrue(flag);`. A false condition still fails, but the failure does not show expected and actual values. New tests should compare values with `assertEquals`.
 - Keep tests deterministic. CPU moves use randomness; use `ReversiPlay.setR` when a test needs a fixed random source.
-- Aim for at least 80% line coverage for each model class changed. `ReversiPlay` is currently around 48%, so changing it needs more tests. Do not lower the target.
+- Aim for at least 80% line coverage for each model class changed. `ReversiPlayGameTest` compares every event of whole games with recorded results; change a result only when the behavior should change. Do not lower the target.
 
 ## File care
 
