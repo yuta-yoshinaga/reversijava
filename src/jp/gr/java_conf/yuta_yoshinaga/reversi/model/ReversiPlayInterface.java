@@ -92,4 +92,10 @@ public interface ReversiPlayInterface
 	///	@return			FuncsJson
 	////////////////////////////////////////////////////////////////////////////////
 	FuncsJson GameResult(int winner, int player, int level);
+
+	/// @brief 着手履歴
+	/// @param[in] moves 着手一覧
+	/// @param[in] canUndo 待った可能フラグ
+	/// @return FuncsJson
+	FuncsJson Moves(String moves, boolean canUndo);
 }
