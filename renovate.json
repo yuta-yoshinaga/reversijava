@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
+  "extends": ["config:recommended", "docker:pinDigests", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
   "baseBranchPatterns": ["develop"],
   "timezone": "Asia/Tokyo",
   "schedule": ["* 0-8 * * 1"],
