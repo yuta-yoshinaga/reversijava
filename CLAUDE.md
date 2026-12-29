@@ -32,6 +32,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 - `FrontController` implements `ReversiPlayInterface`. `ReversiPlay` calls it through `ReversiPlayDelegate` to collect callback data. The response is JSON with a callback list.
 - CPU moves use `java.util.Random`. `ReversiPlay.setR` can replace the random source for a test.
 - Render runs the root `Dockerfile` in two services: `develop` deploys to `reversijava-dev`, and `master` deploys to `reversijava`. The board lives in server memory, so deployments and free-plan sleeps end active games. When changing `Dockerfile`, run `docker build -t reversijava .` and `scripts/smoke-image.sh reversijava`.
+- Both Render services have the same Build Filters: `Dockerfile`, `.dockerignore`, `pom.xml`, `src/**`, and `WebContent/**`. A push that changes none of these does not deploy, and Render reports no error. When the image starts to use another file, add its path to both services (`render services update <id> --build-filter-path ...` replaces the whole list) and to this list.
 
 ## Testing
 
@@ -55,7 +56,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 - Renovate opens pull requests against `develop` every Monday from 00:00 to 09:00 Asia/Tokyo, waits 7 days after release, and never automerges. Major `com.heroku:webapp-runner` updates are disabled because Tomcat 11 also needs `jakarta.servlet-api` 6.1. Updates to `jakarta.servlet:jakarta.servlet-api` are limited to versions below 6.1 because Tomcat 10.1 implements Servlet 6.0; major `eclipse-temurin` and `maven` Docker updates are disabled because a new JDK line also changes `pom.xml` and `scripts/mvn.sh`. Re-enable each update when its related migration or synchronized change is ready. Updates to `.github/workflows/release-tag.yml` are grouped separately because pull request checks cannot verify them.
 - The commit hook runs tests once when Java files or `pom.xml` are staged and `git commit` is run by itself. If Java changes are unstaged or the commit is joined with other commands, the hook refuses it; run `git add` first, then run `git commit` by itself.
 - `dele-receipt` checks Go and frontend code only. Use `scripts/check.sh` for Java changes.
-- A push to `develop` deploys the development Render service. A push to `master` deploys production and creates a version tag and GitHub release. Pushes, pull request creation, and merges need the user's explicit instruction in the current session.
+- A push to `develop` that changes the site deploys the development Render service. A push to `master` that changes the site deploys production; every push to `master` creates a version tag and GitHub release. Pushes, pull request creation, and merges need the user's explicit instruction in the current session.
 
 ## Commit message format
 
