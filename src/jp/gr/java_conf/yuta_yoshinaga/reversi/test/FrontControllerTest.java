@@ -164,6 +164,62 @@ class FrontControllerTest {
 	}
 
 	@Test
+	void invalidSettingsAreRefusedWithoutChangingTheGame() throws Exception {
+		String[] invalid = {
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":0"),
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":5"),
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":21"),
+				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":100"),
+				PARA.replace("\"mMode\":1", "\"mMode\":2"),
+				PARA.replace("\"mMode\":1", "\"mMode\":-1"),
+				PARA.replace("\"mType\":2", "\"mType\":3"),
+				PARA.replace("\"mType\":2", "\"mType\":-1"),
+				PARA.replace("\"mPlayer\":1", "\"mPlayer\":0"),
+				PARA.replace("\"mPlayer\":1", "\"mPlayer\":3")
+		};
+		for (String para : invalid) {
+			post("func", "setSetting", "para", PARA);
+			assertRefused(400, post("func", "setSetting", "para", para));
+			assertEquals("", post("func", "reversiPlay", "y", "1", "x", "3").dialog());
+		}
+	}
+
+	@Test
+	void validBoardSizeBoundariesAreAccepted() throws Exception {
+		for (String para : new String[] { PARA, PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":20") }) {
+			assertEquals(200, post("func", "setSetting", "para", para).status);
+		}
+	}
+
+	@Test
+	void invalidCoordinatesShowErrorAndKeepTheGamePlayable() throws Exception {
+		String[][] invalidMoves = {
+				{ "y", "abc", "x", "3" },
+				{ "x", "3" },
+				{ "y", "1" },
+				{ "y", "99999999999", "x", "3" },
+				{ "y", "-1", "x", "3" },
+				{ "y", "6", "x", "3" }
+		};
+		for (String[] move : invalidMoves) {
+			post("func", "setSetting", "para", PARA);
+			String[] parameters = new String[move.length + 2];
+			parameters[0] = "func";
+			parameters[1] = "reversiPlay";
+			System.arraycopy(move, 0, parameters, 2, move.length);
+			Reply invalid = post(parameters);
+			assertEquals(200, invalid.status);
+			assertEquals("エラー", invalid.dialog());
+			assertEquals("", post("func", "reversiPlay", "y", "1", "x", "3").dialog());
+		}
+		post("func", "setSetting", "para", PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":20"));
+		Reply outside20 = post("func", "reversiPlay", "y", "20", "x", "3");
+		assertEquals(200, outside20.status);
+		assertEquals("エラー", outside20.dialog());
+		assertEquals("", post("func", "reversiPlay", "y", "8", "x", "10").dialog());
+	}
+
+	@Test
 	void unknownCommandDoesNothing() throws Exception {
 		assertRefused(200, post("func", "undo"));
 		assertRefused(200, post());
