@@ -38,7 +38,7 @@ docker run --rm -p 8080:8080 reversijava
 
 ブラウザは、押されたマスの座標を `POST /FrontController` でサーバーに送ります。サーバーは石を置けるかを判定し、CPU の手まで進めて、描画の指示を JSON で返します。対局はサーバーのメモリ上のセッションに保存します。
 
-Java 8 の文法で書いたサーブレットを、Java 21 と Tomcat 9 で動かしています。
+Java 25 で書いたサーブレットを、Tomcat 10.1 で動かしています。
 
 | 場所 | 役割 |
 |---|---|
@@ -63,7 +63,7 @@ Docker のほかに、`jq` と Python 3 を使います。
 | コマンド | 内容 |
 |---|---|
 | `scripts/test.sh` | テスト。`scripts/test.sh ReversiTest` のようにクラス名を渡すと、そのクラスだけを実行 |
-| `scripts/check.sh` | Java 8 と 21 でのテストと、開発用フックのテストをまとめて実行 |
+| `scripts/check.sh` | Java 25 でのテストと、開発用フックのテストを並列で実行 |
 | `scripts/smoke-image.sh reversijava` | 作ったイメージで対局できるかの確認 |
 | `scripts/shared-page.sh check` | 画面が reversigo の版と一致するかの確認（ネットワークが必要） |
 

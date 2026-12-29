@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository is a Java 8 Reversi web app built with Maven and Servlets. The browser sends requests to `POST /FrontController`. The response is JSON containing a list of callbacks for the browser.
+This repository is a Java 25 Reversi web app built with Maven and Servlets. The browser sends requests to `POST /FrontController`. The response is JSON containing a list of callbacks for the browser.
 
 ## Requirements
 
@@ -18,12 +18,11 @@ scripts/mvn.sh <args>
 scripts/smoke-image.sh <image>       # check that a built image serves a game
 scripts/shared-page.sh sync <tag>    # copy a reversigo shared page release
 scripts/shared-page.sh check         # compare with scripts/shared-page.version
-REVERSI_JDK=8 scripts/mvn.sh <args>  # default is 21
 scripts/hooks-test.sh                # after editing .claude/
-scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
+scripts/check.sh                     # Java and hook tests in parallel
 ```
 
-`scripts/test.sh` runs all tests when given no argument. `REVERSI_JDK` accepts `8` or `21`.
+`scripts/test.sh` runs all tests when given no argument. Maven runs with Java 25.
 
 ## Architecture
 
@@ -39,7 +38,7 @@ scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
 - Tests are in `src/jp/gr/java_conf/yuta_yoshinaga/reversi/test/`, in the `jp.gr.java_conf.yuta_yoshinaga.reversi.test` package.
 - `pom.xml` excludes that package from main compilation and includes it for test compilation. Surefire fails the build when it finds no tests.
 - Put new test classes in the same package and end their names with `Test.java`.
-- Use Java 8 syntax and APIs only.
+- Use Java 25 syntax and APIs.
 - Many existing tests use `flag = false; if (cond) flag = true; assertTrue(flag);`. A false condition still fails, but the failure does not show expected and actual values. New tests should compare values with `assertEquals`.
 - Keep tests deterministic. CPU moves use randomness; use `ReversiPlay.setR` when a test needs a fixed random source.
 - Aim for at least 80% line coverage for each model class changed. `ReversiPlayGameTest` compares every event of whole games with recorded results; change a result only when the behavior should change. Do not lower the target.
@@ -53,7 +52,7 @@ scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
 ## Git workflow
 
 - `develop` is the default branch and the pull request target.
-- Renovate opens pull requests against `develop` every Monday from 00:00 to 09:00 Asia/Tokyo, waits 7 days after release, and never automerges. Major `com.heroku:webapp-runner` updates are disabled because Tomcat 10 uses `jakarta.servlet` instead of `javax.servlet`; major `org.junit.jupiter` updates are disabled because JUnit 6 requires Java 17 while tests also run on Java 8; `net.arnx:jsonic` updates are disabled because the same JAR also lives in `WebContent/WEB-INF/lib` and must change with it; major `eclipse-temurin` and `maven` Docker updates are disabled because they must change with the JDK in `scripts/mvn.sh` and `ci.yml`. Re-enable each update when its related migration or synchronized change is ready. Updates to `.github/workflows/release-tag.yml` are grouped separately because pull request checks cannot verify them.
+- Renovate opens pull requests against `develop` every Monday from 00:00 to 09:00 Asia/Tokyo, waits 7 days after release, and never automerges. Major `com.heroku:webapp-runner` updates are disabled because Tomcat 11 also needs `jakarta.servlet-api` 6.1. Updates to `jakarta.servlet:jakarta.servlet-api` are limited to versions below 6.1 because Tomcat 10.1 implements Servlet 6.0; major `eclipse-temurin` and `maven` Docker updates are disabled because a new JDK line also changes `pom.xml` and `scripts/mvn.sh`. Re-enable each update when its related migration or synchronized change is ready. Updates to `.github/workflows/release-tag.yml` are grouped separately because pull request checks cannot verify them.
 - The commit hook runs tests once when Java files or `pom.xml` are staged and `git commit` is run by itself. If Java changes are unstaged or the commit is joined with other commands, the hook refuses it; run `git add` first, then run `git commit` by itself.
 - `dele-receipt` checks Go and frontend code only. Use `scripts/check.sh` for Java changes.
 - A push to `develop` deploys the development Render service. A push to `master` deploys production and creates a version tag and GitHub release. Pushes, pull request creation, and merges need the user's explicit instruction in the current session.
@@ -67,7 +66,7 @@ Use Conventional Commits: `<type>[optional scope]: <description>`. Use a short, 
 - Keep changes focused and find the cause of a bug.
 - Add or update unit tests with implementation changes.
 - Make tests deterministic and compare expected values directly.
-- Keep Java code compatible with Java 8.
+- Use Java 25 for Java code.
 
 ## Skill routing
 

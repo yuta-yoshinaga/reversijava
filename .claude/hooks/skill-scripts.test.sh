@@ -85,17 +85,16 @@ echo 0 > "$TMP/count"
 cat > "$repo/scripts/test.sh" <<'TEST'
 #!/usr/bin/env bash
 n=$(cat "$COUNT_FILE"); echo $((n+1)) > "$COUNT_FILE"
-[[ ${REVERSI_JDK:-} == 21 ]] || { echo "wrong JDK: ${REVERSI_JDK:-unset}" >&2; exit 1; }
 [[ ! -e "$REPO_ROOT/target/site/jacoco/jacoco.csv" ]] || { echo 'stale CSV still exists' >&2; exit 1; }
 mkdir -p "$REPO_ROOT/target/site/jacoco"
 cp "$GOOD_CSV" "$REPO_ROOT/target/site/jacoco/jacoco.csv"
 [[ ${TEST_FAIL:-0} == 0 ]] || exit 1
 TEST
 chmod +x "$repo/scripts/test.sh"
-check 'coverage runs tests once' 0 env COUNT_FILE="$TMP/count" REPO_ROOT="$repo" GOOD_CSV="$TMP/good.csv" REVERSI_JDK=8 PATH="$TMP/bin:$PATH" bash "$cov" HEAD
-[[ $(cat "$TMP/count") == 1 ]] && { echo 'ok - coverage ran once with JDK 21 and replaced stale CSV'; PASS=$((PASS+1)); } || { echo 'FAIL - coverage test count'; FAIL=$((FAIL+1)); }
+check 'coverage runs tests once' 0 env COUNT_FILE="$TMP/count" REPO_ROOT="$repo" GOOD_CSV="$TMP/good.csv" PATH="$TMP/bin:$PATH" bash "$cov" HEAD
+[[ $(cat "$TMP/count") == 1 ]] && { echo 'ok - coverage ran once and replaced stale CSV'; PASS=$((PASS+1)); } || { echo 'FAIL - coverage test count'; FAIL=$((FAIL+1)); }
 echo 0 > "$TMP/count"
-check 'coverage test failure blocks' 1 env COUNT_FILE="$TMP/count" REPO_ROOT="$repo" GOOD_CSV="$TMP/good.csv" REVERSI_JDK=8 TEST_FAIL=1 PATH="$TMP/bin:$PATH" bash "$cov" HEAD
+check 'coverage test failure blocks' 1 env COUNT_FILE="$TMP/count" REPO_ROOT="$repo" GOOD_CSV="$TMP/good.csv" TEST_FAIL=1 PATH="$TMP/bin:$PATH" bash "$cov" HEAD
 [[ $(cat "$TMP/count") == 1 ]] && { echo 'ok - failing test command ran once'; PASS=$((PASS+1)); } || { echo 'FAIL - failing test count'; FAIL=$((FAIL+1)); }
 cat > "$TMP/bin/gh" <<'GH'
 #!/usr/bin/env bash
@@ -104,17 +103,16 @@ if [[ $1 == pr && $2 == view ]]; then
 elif [[ $1 == pr && $2 == checks ]]; then
   [[ ${GATE_MODE:-} != ghfail ]] || exit 1
   case ${GATE_MODE:-} in
-    pending) echo '[{"bucket":"pending","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    stability-pending) echo '[{"bucket":"pending","name":"renovate/stability-days"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    stability-fail) echo '[{"bucket":"fail","name":"renovate/stability-days"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    other-pending) echo '[{"bucket":"pending","name":"other/check"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    fail) echo '[{"bucket":"fail","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    missing-hook) echo '[{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    missing-jdk8) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    missing-shared) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"}]' ;;
-    missing-deploy) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    missing-jdk21) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
-    *) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests (JDK 8)"},{"bucket":"pass","name":"Java Tests (JDK 21)"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    pending) echo '[{"bucket":"pending","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    stability-pending) echo '[{"bucket":"pending","name":"renovate/stability-days"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    stability-fail) echo '[{"bucket":"fail","name":"renovate/stability-days"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    other-pending) echo '[{"bucket":"pending","name":"other/check"},{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    fail) echo '[{"bucket":"fail","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    missing-hook) echo '[{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    missing-java) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    missing-shared) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Deploy Image"}]' ;;
+    missing-deploy) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Shared Page"}]' ;;
+    *) echo '[{"bucket":"pass","name":"Hook Tests"},{"bucket":"pass","name":"Java Tests"},{"bucket":"pass","name":"Deploy Image"},{"bucket":"pass","name":"Shared Page"}]' ;;
   esac
 elif [[ $1 == api ]]; then :; fi
 GH
@@ -124,7 +122,7 @@ check 'merge gate required Java and image checks' 0 env PATH="$TMP/bin:$PATH" ba
 check 'merge gate allows pending stability-days' 0 env GATE_MODE=stability-pending PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
 check 'merge gate blocks failed stability-days' 1 env GATE_MODE=stability-fail PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
 check 'merge gate blocks other pending checks' 1 env GATE_MODE=other-pending PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
-for mode in missing-hook missing-jdk8 missing-jdk21 missing-deploy missing-shared pending fail head ghfail; do
+for mode in missing-hook missing-java missing-deploy missing-shared pending fail head ghfail; do
   check "merge gate blocks $mode" 1 env GATE_MODE="$mode" PATH="$TMP/bin:$PATH" bash "$gate" 1 abc123
 done
 # Maven must replace the shell and forward Docker signals.
@@ -135,7 +133,7 @@ exit 0
 DOCKER
 chmod +x "$TMP/bin/docker"
 check 'mvn uses init and exec' 0 env DOCKER_ARGS="$TMP/docker-args" XDG_CACHE_HOME="$TMP/cache" PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/mvn.sh" validate
-grep -Fxq run "$TMP/docker-args" && grep -Fxq -- --init "$TMP/docker-args" && grep -Fxq -- --rm "$TMP/docker-args" || { echo 'FAIL - docker args missing run --init --rm'; FAIL=$((FAIL+1)); }
+grep -Fxq run "$TMP/docker-args" && grep -Fxq -- --init "$TMP/docker-args" && grep -Fxq -- --rm "$TMP/docker-args" && grep -Fxq maven:3-eclipse-temurin-25 "$TMP/docker-args" && [[ -d $TMP/cache/reversijava/m2-jdk25 ]] || { echo 'FAIL - Maven did not use the Java 25 image and cache'; FAIL=$((FAIL+1)); }
 
 # Interrupting check.sh must stop the fake Docker process and its child.
 cat > "$TMP/bin/docker" <<'DOCKER'

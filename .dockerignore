@@ -3,9 +3,7 @@
 .claude
 .agents
 .gemini
-.settings
 docs
 Doxygen
 target
-target-jdk8
 *.md
