@@ -13,14 +13,15 @@ common_dir=$(git -C "$repo_root" -c core.fsmonitor=false rev-parse --path-format
 payload=$(cat)
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
 parsed=$(python3 -I -B - "$cmd" "$hook_dir/lib/shell_segments.py" "$repo_root" "$common_dir" <<'PY'
-import importlib.util, os, subprocess, sys
+import importlib.util, os, re, subprocess, sys
 command, parser_path, root, own_common = sys.argv[1:]
 own_common = os.path.realpath(own_common)
-spec = importlib.util.spec_from_file_location('shell_segments', parser_path)
-module = importlib.util.module_from_spec(spec)
+start = os.getcwd()
 try:
+    spec = importlib.util.spec_from_file_location('shell_segments', parser_path)
+    module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    tokens = module.tokens(command)
+    calls = module.commands(command, start)
 except Exception:
     print('parse-error' if 'git' in command and 'commit' in command else 'none')
     raise SystemExit
@@ -31,107 +32,41 @@ def common(directory, opts):
         return os.path.realpath(p.stdout.strip()) if p.returncode == 0 else None
     except OSError: return None
 
-def split_segments(ts):
-    out=[]; cur=[]; depth=0
-    for t in ts:
-        if t and all(c in ';&|()\n' for c in t):
-            for c in t:
-                if c == '(':
-                    if cur: out.append((cur, depth)); cur=[]
-                    depth += 1
-                elif c == ')':
-                    if cur: out.append((cur, depth)); cur=[]
-                    depth=max(0, depth-1)
-                elif cur:
-                    out.append((cur, depth)); cur=[]
-        else: cur.append(t)
-    if cur: out.append((cur, depth))
-    return out
+# These neither stage nor change a file, so they may stand beside a single commit.
+harmless = {'cat', 'date', 'echo', 'grep', 'head', 'printf', 'tail'}
+harmless_git = {'diff', 'log', 'ls-files', 'rev-parse', 'show', 'status'}
 
-start=os.getcwd(); cwd=start; segments=split_segments(tokens); commits=[]; uncertain=False
-wrappers={'command','exec','env','sudo','nohup','time'}
-global_values={'-C','-c','--git-dir','--work-tree','--namespace','--exec-path'}
-controls={'if','then','else','elif','fi','do','done','while','until','!','{','}'}
-depth=0; saved_cwds={}
-for words, segment_depth in segments:
-    if segment_depth > depth:
-        saved_cwds[segment_depth]=cwd
-    elif segment_depth < depth:
-        cwd=saved_cwds.get(segment_depth, start)
-        for key in [key for key in saved_cwds if key > segment_depth]: saved_cwds.pop(key, None)
-    depth=segment_depth
-    i=0
-    while i < len(words) and words[i] in controls: i+=1
-    while i < len(words) and (words[i] in wrappers or (('=' in words[i]) and not words[i].startswith('-'))): i+=1
-    if i<len(words) and words[i]=='cd':
-        if i+1<len(words):
-            dest=words[i+1]
-            if dest == '-' or '$' in dest or '`' in dest or dest.startswith('~') and dest != '~':
-                if dest.startswith('~') and '$' not in dest and '`' not in dest:
-                    dest=os.path.expanduser(dest)
-                else:
-                    cwd=None; uncertain=True
-            elif dest == '~': dest=os.path.expanduser(dest)
-            if cwd is not None and dest != '-':
-                candidate=os.path.abspath(os.path.join(cwd,dest))
-                if os.path.isdir(candidate): cwd=candidate
-                else: cwd=None; uncertain=True
-        continue
-    if i>=len(words) or words[i]!='git':
-        continue
-    git_start=i; i+=1; opts=[]; non_single=False
-    while i<len(words) and words[i].startswith('-'):
-        a=words[i]
-        if a in global_values:
-            if i+1>=len(words): break
-            if a in ('-C','--git-dir','--work-tree'): opts += [a,words[i+1]]
-            else: non_single=True
-            i+=2
-        else:
-            non_single=True
-            i+=1
-    if i>=len(words) or words[i]!='commit': continue
-    target=common(cwd or start,opts)
+def is_harmless(name, args, cwd):
+    return name in harmless or name == 'git' and module.git_call(args, cwd)[1] in harmless_git
+
+# commit-sanity.sh refuses -a and paths, which would commit more than the index.
+leading = re.match(r'(\s|#[^\n]*\n)*git\s', command)
+commits = []
+for position, (name, args, cwd) in enumerate(calls):
+    if name != 'git': continue
+    directory, subcommand, _ = module.git_call(args, cwd)
+    if subcommand != 'commit': continue
+    opts, only_directory, i = [], True, 0
+    while i < len(args) and args[i].startswith('-'):
+        if args[i] == '-C': i += 2; continue
+        only_directory = False
+        if args[i] in ('--git-dir', '--work-tree') and i + 1 < len(args): opts += args[i:i + 2]
+        elif args[i].startswith(('--git-dir=', '--work-tree=')): opts.append(args[i])
+        i += 2 if args[i] in ('-c', '--git-dir', '--work-tree', '--namespace', '--exec-path') else 1
+    target = common(directory, opts)
     if target is not None and target != own_common: continue
-    # A permitted invocation is only git commit, optionally prefixed by git -C;
-    # allow a simple stdout pipe and redirections after it.
-    before=words[:git_start]
-    prefix_ok=(not before)
-    args=words[i+1:]
-    pipe_words=segments[1][0] if len(segments)==2 else []
-    pipe_tail=(len(segments)==2 and pipe_words[:1]==['tail'] and (pipe_words[:2]==['tail','-3'] or pipe_words[:1]==['tail']))
-    if '|' in args:
-        pipe=args.index('|'); tail=args[pipe+1:]; args=args[:pipe]
-        pipe_tail=(tail[:2]==['tail','-3'] or tail[:1]==['tail'])
-    # Delimiters are split already; shell redirections were removed by lexer.
-    single=prefix_ok and pipe_tail or prefix_ok and '|' not in words
-    if non_single or any(opts[j] != '-C' for j in range(0, len(opts), 2)): single=False
-    if len(segments)!=1 and not (len(segments)==2 and pipe_tail): single=False
-    if before and before[0] not in wrappers: single=False
-    commits.append((single,cwd,opts,target))
-if not commits: print('none')
-elif len(commits)==1 and commits[0][0] and commits[0][1] is not None and not uncertain:
-    target=commits[0][1]
-    opts=commits[0][2]
-    j=0
-    while j<len(opts):
-        if opts[j]=='-C' and j+1<len(opts): target=os.path.abspath(os.path.join(target,opts[j+1])); j+=2
-        else: j+=1
-    print('single\t'+target)
+    commits.append((position, directory, only_directory, target))
+if not commits:
+    print('none')
+elif (len(commits) == 1 and commits[0][0] == 0 and commits[0][2] and commits[0][3] is not None
+      and leading and all(is_harmless(*call) for call in calls[1:])):
+    # The source starts with this commit, so no wrapper, cd or git add runs before it.
+    print('single\t' + commits[0][1])
 else:
     print('compound')
-    candidates=[]
-    for _, directory, opts, target_common in commits:
-        if directory is None or target_common is None:
-            candidates.extend([root, start])
-        elif target_common == own_common:
-            target=directory
-            j=0
-            while j<len(opts):
-                if opts[j]=='-C' and j+1<len(opts): target=os.path.abspath(os.path.join(target,opts[j+1])); j+=2
-                else: j+=1
-            candidates.append(target)
-    for target in dict.fromkeys(candidates): print(target)
+    candidates = []
+    for _, directory, _, target in commits: candidates += [directory] if target else [root, start]
+    for directory in dict.fromkeys(candidates): print(directory)
 PY
 )
 if [[ $parsed == parse-error || -z $parsed ]]; then

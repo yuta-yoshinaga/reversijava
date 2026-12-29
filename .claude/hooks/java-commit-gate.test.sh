@@ -199,6 +199,15 @@ for command_text in 'VAR=x git commit' 'env git commit' 'git -c user.name=x comm
   expect_deny "$command_text" "$fakebin:$PATH" 'Run git add first, then run git commit by itself.'
   expect_count 0
  done
+for command_text in "bash -c 'git commit -m x'" 'timeout 60 git commit -m x' 'out="$(git commit -m x 2>&1)"' 'git commit -m "$(git add src/Table.java)"' 'git commit -m x; git commit -m y'; do
+  clear_marker
+  expect_deny "$command_text" "$fakebin:$PATH" 'Run git add first, then run git commit by itself.'
+  expect_count 0
+done
+printf '%s\n' '  ok wrapped and nested commits deny Java changes'
+for command_text in 'git commit -m x>/dev/null' $'# commit the change\ngit commit -m x' 'git commit --fixup "$(git rev-parse HEAD)"' 'git commit -m x && git status'; do
+  clear_marker; expect_allow "$command_text" 1 table
+done
 clear_marker; expect_allow 'git -C . commit' 1 table
 printf '%s\n' '  ok same-repo -C commit checks and compound shapes deny Java changes'
 clear_marker; expect_allow 'git commit -m "a; b && c"' 1 table
@@ -272,6 +281,11 @@ printf '%s\n' '  ok missing jq exits 2'
 result=$(jq -nc --arg command 'git commit "unterminated' '{tool_input:{command:$command}}' | (cd "$repo" && PATH="$fakebin:$PATH" bash "$gate"))
 [[ $result == *'"permissionDecision":"deny"'* ]] || { printf 'parse error did not deny: %s\n' "$result"; exit 1; }
 printf '%s\n' '  ok parser failure denies commit-like command'
+
+printf 'x = 1\n' >"$repo/.claude/hooks/lib/shell_segments.py"
+clear_marker; expect_deny 'git commit -m x' "$fakebin:$PATH" 'could not safely parse'; expect_allow 'ls' 0
+cp "$hook_dir/lib/shell_segments.py" "$repo/.claude/hooks/lib/shell_segments.py"
+printf '%s\n' '  ok a parser without commands() denies instead of allowing'
 
 clear_index
 stage_file scripts/test.sh 'sleep 20'
