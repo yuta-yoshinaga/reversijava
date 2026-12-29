@@ -121,40 +121,6 @@ class ReversiPlayTest extends ReversiPlay
 	}
 
 	@Test
-	void testGetmPassEnaB() {
-		int tgt = this.getmPassEnaB();
-		boolean flag = false;
-		if(tgt == 0)	flag = true;
-		assertTrue(flag);
-	}
-
-	@Test
-	void testSetmPassEnaB() {
-		this.setmPassEnaB(1);
-		int tgt = this.getmPassEnaB();
-		boolean flag = false;
-		if(tgt == 1)	flag = true;
-		assertTrue(flag);
-	}
-
-	@Test
-	void testGetmPassEnaW() {
-		int tgt = this.getmPassEnaW();
-		boolean flag = false;
-		if(tgt == 0)	flag = true;
-		assertTrue(flag);
-	}
-
-	@Test
-	void testSetmPassEnaW() {
-		this.setmPassEnaW(1);
-		int tgt = this.getmPassEnaW();
-		boolean flag = false;
-		if(tgt == 1)	flag = true;
-		assertTrue(flag);
-	}
-
-	@Test
 	void testGetmGameEndSts() {
 		int tgt = this.getmGameEndSts();
 		boolean flag = false;
@@ -260,7 +226,7 @@ class ReversiPlayTest extends ReversiPlay
 
 	@Test
 	void testReversiPlayCpu() {
-		this.reversiPlayCpu(ReversiConst.REVERSI_STS_BLACK,0);
+		this.reversiPlayCpu(ReversiConst.REVERSI_STS_BLACK, 0, 1);
 		boolean flag = true;
 		assertTrue(flag);
 	}

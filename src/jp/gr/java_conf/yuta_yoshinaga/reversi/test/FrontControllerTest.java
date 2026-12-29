@@ -229,7 +229,7 @@ class FrontControllerTest {
 				PARA.replace("\"mMasuCnt\":6", "\"mMasuCnt\":100"),
 				PARA.replace("\"mMode\":1", "\"mMode\":2"),
 				PARA.replace("\"mMode\":1", "\"mMode\":-1"),
-				PARA.replace("\"mType\":2", "\"mType\":3"),
+				PARA.replace("\"mType\":2", "\"mType\":4"),
 				PARA.replace("\"mType\":2", "\"mType\":-1"),
 				PARA.replace("\"mPlayer\":1", "\"mPlayer\":0"),
 				PARA.replace("\"mPlayer\":1", "\"mPlayer\":3")

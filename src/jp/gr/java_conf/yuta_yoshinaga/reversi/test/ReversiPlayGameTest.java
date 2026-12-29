@@ -185,26 +185,26 @@ class ReversiPlayGameTest {
 	}
 
 	@Test
-	void hardCpuTakesEveryStone() {
+	void hardCpu() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_HARD, BLACK, 1, 1, 8, 6).playToEnd(6);
-		assertEquals("17 turns, 10 passes, 3545 events, 0-48, hash -45200843, "
-				+ "ゲーム終了:プレイヤー1 = 0 プレイヤー2 = 48あなたの負けです。", game.result());
+		assertEquals("29 turns, 2 passes, 4774 events, 5-59, hash 332137311, "
+				+ "ゲーム終了:プレイヤー1 = 5 プレイヤー2 = 59あなたの負けです。", game.result());
 		assertEquals("-1,-1 (2,1,2)", game.end());
 	}
 
 	@Test
 	void hardCpuPlaysFirstWithoutAssist() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_HARD, WHITE, 0, 1, 6, 6).playToEnd(6);
-		assertEquals("15 turns, 1 passes, 495 events, 17-19, hash -476998223, "
-				+ "ゲーム終了:プレイヤー1 = 17 プレイヤー2 = 19あなたの勝ちです。", game.result());
-		assertEquals("-1,-1 (2,2,2)", game.end());
+		assertEquals("15 turns, 1 passes, 510 events, 36-0, hash -2085153947, "
+				+ "ゲーム終了:プレイヤー1 = 36 プレイヤー2 = 0あなたの負けです。", game.result());
+		assertEquals("-1,-1 (1,2,2)", game.end());
 	}
 
 	@Test
 	void hardCpuOnLargeBoard() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_HARD, BLACK, 1, 0, 10, 1).playToEnd(1);
-		assertEquals("44 turns, 8 passes, 10950 events, 22-78, hash -541280634, "
-				+ "ゲーム終了:プレイヤー1 = 22 プレイヤー2 = 78あなたの負けです。", game.result());
+		assertEquals("48 turns, 1 passes, 10851 events, 24-76, hash 928093249, "
+				+ "ゲーム終了:プレイヤー1 = 24 プレイヤー2 = 76あなたの負けです。", game.result());
 		assertEquals(game.lastPlayed() + " (2,1,2)", game.end());
 	}
 
