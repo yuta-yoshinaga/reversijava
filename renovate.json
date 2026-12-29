@@ -1,0 +1,49 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitTypeAll(chore)"],
+  "baseBranchPatterns": ["develop"],
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* 0-8 * * 1"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "vulnerabilityAlerts": { "enabled": false },
+  "packageRules": [
+    {
+      "description": "Group small updates to reduce pull requests",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "groupName": "non-major updates",
+      "groupSlug": "non-major"
+    },
+    {
+      "description": "Release tags cannot be checked in pull requests",
+      "matchFileNames": [".github/workflows/release-tag.yml"],
+      "groupName": "release actions",
+      "groupSlug": "release-actions"
+    },
+    {
+      "description": "Tomcat 10 requires jakarta.servlet",
+      "matchPackageNames": ["com.heroku:webapp-runner"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "JUnit 6 requires Java 17 while tests support Java 8",
+      "matchPackageNames": ["org.junit.jupiter:**"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "The matching WebContent JAR must change too",
+      "matchPackageNames": ["net.arnx:jsonic"],
+      "enabled": false
+    },
+    {
+      "description": "Major Docker updates must match the project JDK",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["eclipse-temurin", "maven"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}
