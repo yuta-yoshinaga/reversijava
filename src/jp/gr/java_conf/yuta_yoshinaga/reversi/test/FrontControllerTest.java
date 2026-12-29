@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -34,11 +35,15 @@ class FrontControllerTest {
 
 	private final Map<String, Object> session = new HashMap<String, Object>();
 	private boolean newSession = true;
+	/** What the browser has stored: the value of the game cookie, or null. */
+	private String savedGame;
+	private boolean https;
 
 	/// フロントコントローラーの応答情報
 	private static class Reply {
 		int status = 200;
 		Map<String, String> headers = new HashMap<String, String>();
+		Cookie cookie;
 		String auth;
 		List<Map<String, Object>> funcs;
 
@@ -94,6 +99,7 @@ class FrontControllerTest {
 		return fake(HttpServletResponse.class, (proxy, method, args) -> {
 			if (method.getName().equals("getWriter")) return writer;
 			if (method.getName().equals("setStatus")) reply.status = (Integer) args[0];
+			if (method.getName().equals("addCookie")) reply.cookie = (Cookie) args[0];
 			if (method.getName().equals("setHeader")) reply.headers.put((String) args[0], (String) args[1]);
 			return null;
 		});
@@ -116,11 +122,14 @@ class FrontControllerTest {
 			if (method.getName().equals("getMethod")) return "POST";
 			if (method.getName().equals("getParameter")) return fields.get(args[0]);
 			if (method.getName().equals("getSession")) return httpSession;
+			if (method.getName().equals("isSecure")) return https;
+			if (method.getName().equals("getCookies")) return savedGame == null ? null : new Cookie[] { new Cookie("other", "1"), new Cookie("reversi-game", savedGame) };
 			return null;
 		});
 		Reply reply = new Reply();
 		StringWriter body = new StringWriter();
 		new FrontController().service(request, response(reply, body));
+		if (reply.cookie != null) savedGame = reply.cookie.getMaxAge() == 0 ? null : reply.cookie.getValue();
 		Map<String, Object> json = (Map<String, Object>) JSON.decode(body.toString());
 		reply.auth = (String) json.get("auth");
 		reply.funcs = (List<Map<String, Object>>) ((Map<String, Object>) json.get("callbacks")).get("funcs");
@@ -375,5 +384,85 @@ class FrontControllerTest {
 		new NoCacheFilter().doFilter(null, response(reply, new StringWriter()), chain);
 		assertEquals("no-cache", reply.headers.get("Cache-Control"));
 		assertEquals(1, calls[0]);
+	}
+
+	/** A restart loses the sessions, but not the cookies of the browser. */
+	private void restartServer() {
+		session.clear();
+		newSession = true;
+	}
+
+	@Test
+	void gameContinuesAfterARestart() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		List<Map<String, Object>> before = post("func", "redraw").funcs;
+		restartServer();
+		assertEquals(before, post("func", "redraw").funcs);
+		restartServer();
+		assertEquals(before, post("func", "resume", "para", PARA).funcs);
+		restartServer();
+		assertEquals("1d2 2c2", post("func", "reversiPlay", "y", "1", "x", "2").value("Moves", 1));
+		restartServer();
+		assertEquals("1d2", post("func", "undo").value("Moves", 1));
+		restartServer();
+		assertEquals("", post("func", "reset").value("Moves", 1));
+	}
+
+	@Test
+	void damagedCookieIsLikeNoGame() throws Exception {
+		for (String value : new String[] { "", "damaged", "2.1.2.1.1.0.1.6.0.00" }) {
+			savedGame = value;
+			for (String func : new String[] { "redraw", "undo", "reset", "reversiPlay" }) {
+				Reply reply = post("func", func, "y", "1", "x", "3");
+				assertRefused(409, reply);
+				assertEquals(null, reply.cookie);
+			}
+		}
+		assertEquals("", post("func", "resume", "para", PARA).value("Moves", 1));
+	}
+
+	@Test
+	void theGameOfTheSessionIsPreferredToTheCookie() throws Exception {
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		savedGame = "2.1.2.1.1.0.1.8.0.";
+		assertEquals("1d2", post("func", "redraw").value("Moves", 1));
+	}
+
+	@Test
+	void gameCookieIsProtected() throws Exception {
+		Cookie cookie = post("func", "setSetting", "para", PARA).cookie;
+		assertEquals("2.1.2.1.1.0.1.6.0.", cookie.getValue());
+		assertEquals("/FrontController", cookie.getPath());
+		assertEquals(2592000, cookie.getMaxAge());
+		assertEquals(true, cookie.isHttpOnly());
+		assertEquals("Lax", cookie.getAttribute("SameSite"));
+		assertEquals(false, cookie.getSecure());
+		https = true;
+		assertEquals(true, post("func", "redraw").cookie.getSecure());
+	}
+
+	@Test
+	void refusedAndUnknownCommandsDoNotWriteTheCookie() throws Exception {
+		assertEquals(null, post("func", "setSetting", "para", "{").cookie);
+		assertEquals(null, post("func", "redraw").cookie);
+		post("func", "setSetting", "para", PARA);
+		assertEquals(null, post("func", "setSetting", "para", "{").cookie);
+		assertEquals(null, post("func", "notACommand").cookie);
+	}
+
+	@Test
+	void theEndOfTheGameRemovesTheCookie() throws Exception {
+		Reply reply = post("func", "setSetting", "para", PARA);
+		while (reply.count("GameResult") == 0) {
+			String[] square = reply.lastMarks().entrySet().stream().filter(e -> !"0".equals(e.getValue())).findFirst().orElseThrow().getKey().split(",");
+			post("func", "reversiPlay", "y", square[0], "x", square[1]);
+			reply = post("func", "redraw");
+		}
+		assertEquals(0, reply.cookie.getMaxAge());
+		assertEquals("", reply.cookie.getValue());
+		restartServer();
+		assertRefused(409, post("func", "redraw"));
 	}
 }

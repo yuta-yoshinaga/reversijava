@@ -15,6 +15,7 @@
 package jp.gr.java_conf.yuta_yoshinaga.reversi.model;
 
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.Random;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -853,6 +854,44 @@ public class ReversiPlay implements Serializable
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
+	/// @brief 設定と着手から進行中の対局を復元。続けられない値なら IllegalArgumentException
+	/// @param[in] setting 対局設定
+	/// @param[in] moves 着手 {y, x} の一覧
+	/// @param[in] undone 待ったを使ったか
+	/// @return 復元した対局
+	public static ReversiPlay restore(ReversiSetting setting, int[][] moves, boolean undone)
+	{
+		if (!setting.checkValues()) throw new IllegalArgumentException("invalid setting");
+		ReversiPlay play = new ReversiPlay();
+		play.mSetting = setting;
+		play.applyGameSpd();
+		play.mReversi.setMasuCnt(setting.getmMasuCnt());
+		int turn = play.replay(moves);
+		if (turn == ReversiConst.REVERSI_STS_NONE) throw new IllegalArgumentException("illegal move");
+		// 進行中の対局では、応答のあとの手番の色は必ず打てる
+		if (play.mReversi.getColorEna(turn) != 0) throw new IllegalArgumentException("ended game");
+		if (setting.getmMode() == ReversiConst.DEF_MODE_ONE && turn != setting.getmPlayer()) throw new IllegalArgumentException("turn of the CPU");
+		play.mCurColor = turn;
+		play.mUndone = undone;
+		return play;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief 着手一覧を返す
+	/// @return 着手 {y, x} の一覧
+	public int[][] moves()
+	{
+		int count = this.mReversi.getHistoryCnt();
+		int[][] result = new int[count][2];
+		for (int i = 0; i < count; i++) {
+			ReversiPoint point = this.mReversi.getHistory(i).getPoint();
+			result[i][0] = point.getY();
+			result[i][1] = point.getX();
+		}
+		return result;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
 	/// @brief 待ったのあとに残す手数を返す
 	/// @return 残す手数。戻せないときは -1
 	private int movesToKeep()
@@ -889,12 +928,7 @@ public class ReversiPlay implements Serializable
 	{
 		int keep = this.movesToKeep();
 		if (keep >= 0) {
-			int[][] moves = new int[keep][];
-			for (int i = 0; i < keep; i++) {
-				ReversiPoint point = this.mReversi.getHistory(i).getPoint();
-				moves[i] = new int[] { point.getY(), point.getX() };
-			}
-			this.mCurColor = this.replay(moves);
+			this.mCurColor = this.replay(Arrays.copyOf(this.moves(), keep));
 			this.mUndone = true;
 		}
 		this.redraw();
