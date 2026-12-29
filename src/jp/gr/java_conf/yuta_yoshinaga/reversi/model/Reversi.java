@@ -851,7 +851,10 @@ public class Reversi implements Serializable
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
-	///	@brief			解析を行う(黒)
+	///	@brief			マスステータスを取得
+	///	@param[in]		y			取得するマスのY座標
+	///	@param[in]		x			取得するマスのX座標
+	///	@return			-1 : 失敗 それ以外 : マスステータス
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -1084,18 +1087,6 @@ public class Reversi implements Serializable
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
-	///	@brief			パス判定
-	///	@param[in]		color		コマ色
-	///	@param[in]		y			マスのY座標
-	///	@param[in]		x			マスのX座標
-	///	@return			パス判定
-	///					- 0 : NOT PASS
-	///					- 1 : PASS
-	///
-	///	@author			Yuta Yoshinaga
-	///	@date			2018.04.01
-	///
-	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			履歴取得
 	///	@param[in]		num			ポイント
 	///	@return			履歴 null : 失敗
@@ -1126,15 +1117,6 @@ public class Reversi implements Serializable
 		return ret;
 	}
 
-	////////////////////////////////////////////////////////////////////////////////
-	///	@brief			ポイント座標解析取得
-	///	@param[in]		color		コマ色
-	///	@param[in]		y			マスのY座標
-	///	@param[in]		x			マスのX座標
-	///	@return			ポイント座標解析 null : 失敗
-	///	@author			Yuta Yoshinaga
-	///	@date			2018.04.01
-	///
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			角の隣に置いても角を取られないマス検索
 	///	@param[in]		color		色

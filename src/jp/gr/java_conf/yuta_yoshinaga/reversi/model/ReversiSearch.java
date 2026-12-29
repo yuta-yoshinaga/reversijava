@@ -172,6 +172,7 @@ public class ReversiSearch {
 		}
 		return result;
 	}
+
 	/// @brief 盤面座標を番兵付きの位置に変換する。
 	/// @param[in] y 縦座標
 	/// @param[in] x 横座標
@@ -214,12 +215,13 @@ public class ReversiSearch {
 		}
 		return stones(color) * STONE_VALUE;
 	}
+
 	/// @brief 探索予算を消費する。
-	/// @return なし
 	private void spend() {
 		budget -= squares.length;
 		exhausted |= budget < 0;
 	}
+
 	/// @brief 盤面を評価する。
 	/// @param[in] color 評価する色
 	/// @return 評価値
@@ -245,6 +247,7 @@ public class ReversiSearch {
 		}
 		return value + 6 * (own - other);
 	}
+
 	/// @brief 色ごとの石差を数える。
 	/// @param[in] color 数える色
 	/// @return 石差
@@ -257,6 +260,7 @@ public class ReversiSearch {
 		}
 		return n;
 	}
+
 	/// @brief 合法手があるか調べる。
 	/// @param[in] color 手番の色
 	/// @return 合法手の有無
@@ -268,6 +272,7 @@ public class ReversiSearch {
 		}
 		return false;
 	}
+
 	/// @brief 指定位置に合法手があるか調べる。
 	/// @param[in] at 番兵付きの位置
 	/// @param[in] color 手番の色
@@ -287,6 +292,7 @@ public class ReversiSearch {
 		}
 		return false;
 	}
+
 	/// @brief 指定位置に石を置いて反転する。
 	/// @param[in] at 番兵付きの位置
 	/// @param[in] color 手番の色
@@ -313,11 +319,11 @@ public class ReversiSearch {
 		board[at] = color;
 		return true;
 	}
+
 	/// @brief 着手と反転を取り消す。
 	/// @param[in] at 番兵付きの位置
 	/// @param[in] color 手番の色
 	/// @param[in] mark 反転履歴の開始位置
-	/// @return なし
 	private void undo(int at, int color, int mark) {
 		while (flipCount > mark) {
 			board[flipped[--flipCount]] = 3 - color;
