@@ -172,6 +172,36 @@ class FrontControllerTest {
 	}
 
 	@Test
+	void lastMoveAndGameResultEventsUseStringParameters() {
+		FrontController controller = new FrontController();
+		var lastMove = controller.LastMove(-1, 5);
+		assertEquals("LastMove", lastMove.getFunc());
+		assertEquals("-1", lastMove.getParam1());
+		assertEquals("5", lastMove.getParam2());
+		var result = controller.GameResult(2, 1, 3);
+		assertEquals("GameResult", result.getFunc());
+		assertEquals("2", result.getParam1());
+		assertEquals("1", result.getParam2());
+		assertEquals("3", result.getParam3());
+	}
+
+	@Test
+	void lastMoveIsIncludedOnStartMoveAndRedraw() throws Exception {
+		Reply start = post("func", "setSetting", "para", PARA);
+		assertEquals("-1", start.value("LastMove", 1));
+		assertEquals("-1", start.value("LastMove", 2));
+		Reply move = post("func", "reversiPlay", "y", "1", "x", "3");
+		assertEquals("1", move.value("LastMove", 1));
+		assertEquals("3", move.value("LastMove", 2));
+		Reply redraw = post("func", "redraw");
+		assertEquals("1", redraw.value("LastMove", 1));
+		assertEquals("3", redraw.value("LastMove", 2));
+		Reply continued = post("func", "resume", "para", PARA);
+		assertEquals("1", continued.value("LastMove", 1));
+		assertEquals("3", continued.value("LastMove", 2));
+	}
+
+	@Test
 	void resetKeepsTheSettings() throws Exception {
 		Reply start = post("func", "setSetting", "para", PARA);
 		Reply reset = post("func", "reset");
