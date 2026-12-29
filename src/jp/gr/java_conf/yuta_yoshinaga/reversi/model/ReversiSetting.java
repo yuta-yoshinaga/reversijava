@@ -46,7 +46,7 @@ public class ReversiSetting implements Serializable
 	////////////////////////////////////////////////////////////////////////////////
 	public boolean checkValues() {
 		return (this.mMode == ReversiConst.DEF_MODE_ONE || this.mMode == ReversiConst.DEF_MODE_TWO)
-				&& this.mType >= ReversiConst.DEF_TYPE_EASY && this.mType <= ReversiConst.DEF_TYPE_HARD
+				&& this.mType >= ReversiConst.DEF_TYPE_EASY && this.mType <= ReversiConst.DEF_TYPE_FAIR
 				&& (this.mPlayer == ReversiConst.REVERSI_STS_BLACK || this.mPlayer == ReversiConst.REVERSI_STS_WHITE)
 				&& this.mAssist >= ReversiConst.DEF_ASSIST_OFF && this.mAssist <= ReversiConst.DEF_ASSIST_ON
 				&& this.mGameSpd >= ReversiConst.DEF_GAME_SPD_FAST && this.mGameSpd <= ReversiConst.DEF_GAME_SPD_SLOW
