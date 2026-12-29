@@ -22,10 +22,15 @@
       "groupSlug": "release-actions"
     },
     {
-      "description": "Tomcat 10 requires jakarta.servlet",
+      "description": "Tomcat 11 also needs jakarta.servlet-api 6.1",
       "matchPackageNames": ["com.heroku:webapp-runner"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "Tomcat 10.1 implements Servlet 6.0",
+      "matchPackageNames": ["jakarta.servlet:jakarta.servlet-api"],
+      "allowedVersions": "<6.1"
     },
     {
       "description": "The matching WebContent JAR must change too",
