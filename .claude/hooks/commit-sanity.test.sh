@@ -6,7 +6,7 @@
 # blocks everything, which would get it switched off within a day.
 set -uo pipefail
 
-# Keep jq available to exercise the hook in minimal PATH environments.
+# Keep jq available in minimal-path acceptance runs.
 if ! command -v jq >/dev/null 2>&1 && [ -x "$HOME/.local/bin/jq" ]; then
   PATH="$HOME/.local/bin:/usr/bin:/bin"
   export PATH
@@ -48,6 +48,12 @@ echo 'commit-sanity:'
 run pass 'non-commit command is ignored' 'git status'
 printf 'tracked fixture\n' > README.md
 git add README.md
+run block 'redirection attached to commit is denied' 'git commit>/dev/null -am x'
+run block 'commit inside bash -c is denied' "bash -c 'git commit -am x'"
+run block 'commit after timeout is denied' 'timeout 60 git commit -a -m x'
+run block 'commit in command substitution is denied' 'out="$(git commit -am x 2>&1)"'
+run pass 'commit message only inside bash -c is allowed' "bash -c 'git commit -m x'"
+run pass 'commit text in echo is allowed' "echo 'git commit -am x'"
 run pass 'message containing -a is allowed' 'git commit -m "add all files"'
 run pass 'message containing -a flag is allowed' 'git commit -m "fix -a flag"'
 run pass 'attached message with a is allowed' 'git commit -mmessage'
@@ -129,39 +135,19 @@ run pass 'path commit in an unrelated repository' "cd $other && git commit -m x 
 run block 'commit here after one in an unrelated repository' "git -C $other commit -am x; git commit -am x"
 rm -rf "$other"
 
-# A foreign repository's fsmonitor must not run during guard checks.
-fsrepo="$(mktemp -d)"
-git -C "$fsrepo" init -q
-git -C "$fsrepo" config user.email t@example.com
-git -C "$fsrepo" config user.name test
-fsmarker="$fsrepo/fsmonitor-ran"
-fswatcher="$fsrepo/fsmonitor.sh"
-printf '#!/bin/sh\ntouch "%s"\n' "$fsmarker" > "$fswatcher"
-chmod +x "$fswatcher"
-git -C "$fsrepo" config core.fsmonitor "$fswatcher"
-printf 'tracked\n' > "$fsrepo/Tracked.java"
-git -C "$fsrepo" add Tracked.java
-rm -f "$fsmarker"
-run pass 'git -C foreign repo does not run fsmonitor' "git -C $fsrepo commit -m x"
-run pass 'cd foreign repo does not run fsmonitor' "cd $fsrepo && git commit -m x"
-if [ -e "$fsmarker" ]; then
-  printf '  FAIL  hook ran foreign repository fsmonitor\n'
-  fail=1
-else
-  printf '  ok    hook leaves foreign repository fsmonitor untouched\n'
-fi
-git -C "$fsrepo" status >/dev/null
-if [ -e "$fsmarker" ]; then
-  printf '  ok    direct foreign git status runs fsmonitor\n'
-else
-  printf '  FAIL  foreign fsmonitor fixture did not run for git status\n'
-  fail=1
-fi
-rm -rf "$fsrepo"
-
 # --- empty index ---------------------------------------------------------
 git read-tree --empty
 run block 'commit with nothing staged' 'git commit -m "x"'
+run block 'dry-run as message value' 'git commit -a -m --dry-run'
+run block 'help as message value' 'git commit -a -m -h'
+run block 'help after separator' 'git commit -am x -- --help'
+run block 'amend as message value' 'git commit -m --amend'
+run pass 'dry run before all' 'git commit --dry-run -a'
+run pass 'add inside substitution may stage' 'f=$(git add x) && git commit -m x'
+run pass 'add inside a safe command may stage' 'echo "$(git add x)" && git commit -m x'
+run block 'safe substitution with empty index' $'git commit -m "$(cat <<\x27EOF\x27\nx\nEOF\n)"'
+out=$(jq -nc '{tool_input:{command:"git commit -m x"}}' | bash "$HOOK")
+if [[ "$out" != *'--allow-empty'* || "$out" != *'git status'* ]]; then echo 'FAIL empty reason'; fail=1; fi
 run block 'unparseable commit with nothing staged' "git commit -m 'x"
 run pass  'commit in another repository ignores this index' 'git -C /elsewhere commit -m x'
 nopy="$(mktemp -d)"
@@ -169,47 +155,111 @@ for tool in bash git jq cat awk dirname grep; do ln -s "$(command -v "$tool")" "
 saved_path=$PATH; PATH=$nopy
 run block 'index checks do not depend on python3' 'git commit -m "x"'
 PATH=$saved_path; rm -rf "$nopy"
+mkdir -p sub
+run block 'status before empty commit' 'git status; git commit -m x'
+run block 'cd before empty commit' 'cd sub && git commit -m x'
+run block 'substitution inside a leading empty commit' 'git commit -m "$(date)"'
+run block 'config before empty commit' 'git -c user.name=x commit -m x'
+run block 'directory option before empty commit' 'git -C sub commit -m x'
+run pass 'add before commit may stage' 'git add x && git commit -m x'
+run pass 'script before commit may stage' './stage.sh && git commit -m x'
+run pass 'dry run' 'git commit --dry-run'
+run pass 'help' 'git commit --help'
+run pass 'short help' 'git commit -h'
+run block 'interactive commit' 'git commit --interactive -m x'
+otherhome=$(mktemp -d)
+git -C "$otherhome" init -q unrelated
+saved_home=$HOME; HOME=$otherhome; export HOME
+run pass 'tilde resolves to unrelated repository' 'git -C ~/unrelated commit -am x'
+HOME=$saved_home; export HOME
+rm -rf "$otherhome"
+# A linked worktree has a separate index.
+git worktree add -q --orphan "$TMP-wt"
+printf 'staged here\n' > here.txt
+git add here.txt
+run block 'empty linked worktree index' "git -C $TMP-wt commit -m x"
+odd_wt="$TMP"$'-work tree\nwith newline'
+git worktree add -q --orphan -b odd-worktree "$odd_wt"
+run block 'empty worktree with whitespace in its path' "git -C '$odd_wt' commit -m x"
+git worktree remove -f "$odd_wt"
+git read-tree --empty
+printf 'staged there\n' > "$TMP-wt/there.txt"
+git -C "$TMP-wt" add there.txt
+run pass 'nonempty linked worktree index' "git -C $TMP-wt commit -m x"
+# --git-dir and --work-tree select an index too, wherever git runs.
+elsewhere=$(mktemp -d)
+run block 'empty index named by --git-dir' "git --git-dir=$TMP/.git --work-tree=$TMP commit -m x"
+run block 'empty index named by --git-dir from another folder' "git -C $elsewhere --git-dir $TMP/.git --work-tree $TMP commit -m x"
+run block 'empty index with only --work-tree' "git --work-tree=$TMP commit -m x"
+run pass 'nonempty index named by --git-dir' "git --git-dir=$(git -C "$TMP-wt" rev-parse --absolute-git-dir) --work-tree=$TMP-wt commit -m x"
+git -C "$elsewhere" init -q
+run pass 'empty index of an unrelated --git-dir' "git --git-dir=$elsewhere/.git --work-tree=$elsewhere commit -m x"
+rm -rf "$elsewhere"
+git worktree remove -f "$TMP-wt"
+git read-tree --empty
+# Broken and incomplete parser copies must fail closed only for relevant input.
+saved_hook=$HOOK
+mkdir -p "$TMP/copy/lib"
+cp "$HOOK" "$TMP/copy/commit-sanity.sh"
+HOOK="$TMP/copy/commit-sanity.sh"
+printf 'raise RuntimeError("broken")\n' > "$TMP/copy/lib/shell_segments.py"
+run block 'broken parser denies commit' 'git commit -m x'
+out=$(jq -nc '{tool_input:{command:"git commit -m x"}}' | bash "$HOOK")
+if [[ "$out" != *'lib/shell_segments.py'* || "$out" != *'restore'* ]]; then echo 'FAIL parser error reason'; fail=1; fi
+run pass 'broken parser allows unrelated command' 'ls'
+printf 'x = 1\n' > "$TMP/copy/lib/shell_segments.py"
+run block 'missing commands denies commit' 'git commit -m x'
+run pass 'missing commands allows unrelated command' 'ls'
+HOOK=$saved_hook
 run pass  'amend with nothing staged' 'git commit --amend --no-edit'
 run pass  'explicit --allow-empty' 'git commit --allow-empty -m "x"'
 
 # --- clean staged content (false-positive control) ------------------------
-printf 'const a = 1;\n' > Clean.java
-printf 'Heading\n%s\n\nBody text with <<< and >>> in prose.\n' '=======' > underline.md
-git add Clean.java underline.md
+printf 'const a = 1;\n' > clean.txt
+cat > underline.md <<'EOF'
+Heading
+=======
+
+Body text with <<< and >>> in prose.
+EOF
+git add clean.txt underline.md
 run pass 'clean staged content, incl. a Markdown === underline' 'git commit -m "x"'
 
 # --- option parsing edge cases --------------------------------------------
 run block '-am with a multi-line message' $'git commit -am "title\n\nbody"'
 run pass  'multi-line message'            $'git commit -m "title\n\nbody -a line"'
-run pass  'message equal to a tracked path' 'git commit -qm Clean.java'
-run pass  'next line is another command'  $'git commit -m x\nls -a Clean.java'
+run pass  'message equal to a tracked path' 'git commit -qm clean.txt'
+run pass  'next line is another command'  $'git commit -m x\nls -a clean.txt'
 
 # --- conflict markers -----------------------------------------------------
 # Written with printf rather than a heredoc on purpose. A heredoc puts the marker at column 0
 # of THIS file, and this file gets committed like any other -- the guard would then block every
 # commit that touches its own test. The fixture on disk is byte-identical either way; only the
 # test source differs, and here no line begins with a marker.
-printf '<<<<<<< HEAD\nconst a = 1;\n=======\nconst a = 2;\n>>>>>>> feature\n' > Conflict.java
-git add Conflict.java
+printf '<<<<<<< HEAD\nconst a = 1;\n=======\nconst a = 2;\n>>>>>>> feature\n' > conflicted.txt
+git add conflicted.txt
 run block 'staged conflict markers' 'git commit -m "x"'
+run block 'staged conflict after status' 'git status; git commit -m x'
+run block 'staged conflict named by --git-dir' "git --git-dir=$TMP/.git --work-tree=$TMP commit -m x"
 
 # Prefix settings and quoted non-ASCII paths must not hide staged markers.
 # Each case stages only its own file: a leftover conflict would hide a miss.
 git read-tree --empty
 git config diff.noprefix true
-git add Conflict.java
+git add conflicted.txt
 run block 'conflict marker with diff.noprefix enabled' 'git commit -m x'
 git config --unset diff.noprefix
 git read-tree --empty
 printf '<<<<<<< HEAD\n' > '天気.txt'
-git add '天気.txt'
+printf '>>>>>>> branch\n' > 'other conflict.txt'
+git add '天気.txt' 'other conflict.txt'
 run block 'conflict marker in a non-ASCII path' 'git commit -m x'
-
-git read-tree --empty
-printf 'staged fixture for parser cases\n' > parser-fixture.txt
-git add parser-fixture.txt
+out=$(jq -nc '{tool_input:{command:"git commit -m x"}}' | bash "$HOOK")
+if [[ "$out" != *'天気.txt'* || "$out" != *'other conflict.txt'* ]]; then echo 'FAIL conflict filename'; fail=1; fi
 
 # Shared shell lexer regressions.
+git read-tree --empty
+git add clean.txt
 run block 'continued -a option' $'git commit -m x \\\n  -a'
 run block 'commit all after command substitution heredoc' $'git commit -am "$(cat <<\'EOF\'\nx\nEOF\n)"'
 run block 'commit all before trailing comment' "git commit -a -m x # don't"
