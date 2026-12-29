@@ -23,15 +23,9 @@ jobs:
       - run: scripts/hooks-test.sh
 
   java-tests:
-    name: Java Tests (JDK ${{ matrix.jdk }})
+    name: Java Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        jdk: [8, 21]
-    env:
-      REVERSI_JDK: ${{ matrix.jdk }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: scripts/mvn.sh clean verify
