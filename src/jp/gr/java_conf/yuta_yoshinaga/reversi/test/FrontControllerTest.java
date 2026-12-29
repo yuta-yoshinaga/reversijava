@@ -34,6 +34,7 @@ class FrontControllerTest {
 	private final Map<String, Object> session = new HashMap<String, Object>();
 	private boolean newSession = true;
 
+	/// フロントコントローラーの応答情報
 	private static class Reply {
 		int status = 200;
 		Map<String, String> headers = new HashMap<String, String>();

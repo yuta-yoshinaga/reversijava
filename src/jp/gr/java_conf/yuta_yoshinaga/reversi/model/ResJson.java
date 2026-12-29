@@ -8,10 +8,7 @@
 ///
 /// (c) 2018 Yuta Yoshinaga.
 ///
-/// - 本ソフトウェアの一部又は全てを無断で複写複製（コピー）することは、
-///   著作権侵害にあたりますので、これを禁止します。
-/// - 本製品の使用に起因する侵害または特許権その他権利の侵害に関しては
-///   当方は一切その責任を負いません。
+/// Released under the MIT License. See the LICENSE file for details.
 ///
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -31,7 +28,6 @@ public class ResJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				String getAuth()
 	///	@return			String auth
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -43,9 +39,7 @@ public class ResJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setAuth(String auth)
-	///	@param[in]		String auth
-	///	@return			ありません
+	///	@param[in]		auth	リターン値
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -56,7 +50,6 @@ public class ResJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			ゲッター
-	///	@fn				CallbacksJson getCallbacks()
 	///	@return			CallbacksJson callbacks
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
@@ -68,9 +61,7 @@ public class ResJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			セッター
-	///	@fn				void setCallbacks(CallbacksJson callbacks)
-	///	@param[in]		String callbacks
-	///	@return			ありません
+	///	@param[in]		callbacks	コールバック一覧
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
@@ -81,8 +72,6 @@ public class ResJson implements Serializable
 
 	////////////////////////////////////////////////////////////////////////////////
 	///	@brief			コンストラクタ
-	///	@fn				public ResJson()
-	///	@return			ありません
 	///	@author			Yuta Yoshinaga
 	///	@date			2018.04.01
 	///
