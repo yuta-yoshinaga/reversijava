@@ -42,17 +42,18 @@ scripts/check.sh                     # JDK 21, JDK 8, and hook tests in parallel
 - Use Java 8 syntax and APIs only.
 - Many existing tests use `flag = false; if (cond) flag = true; assertTrue(flag);`. A false condition still fails, but the failure does not show expected and actual values. New tests should compare values with `assertEquals`.
 - Keep tests deterministic. CPU moves use randomness; use `ReversiPlay.setR` when a test needs a fixed random source.
-- Aim for at least 80% line coverage for each model class changed. `ReversiPlay` is currently around 48%, so changing it needs more tests. Do not lower the target.
+- Aim for at least 80% line coverage for each model class changed. `ReversiPlayGameTest` compares every event of whole games with recorded results; change a result only when the behavior should change. Do not lower the target.
 
 ## File care
 
 - Line endings are mixed. `pom.xml`, `FrontController.java`, `ReversiPlay.java`, `ReversiConst.java`, `ReversiSetting.java`, and the tests use CRLF. Preserve the existing endings in each file.
-- `docs/` contains Doxygen output. Do not edit generated files by hand.
+- `docs/` contains Doxygen output. Do not edit generated files by hand. `docs/images/` is the exception: it holds the README picture. Keep it when you generate the documents again.
 - `WebContent/{js,css,images,fonts}`, `manifest.json`, and `index.html` are copies of reversigo. Do not edit them by hand; use `scripts/shared-page.sh sync <tag>`.
 
 ## Git workflow
 
 - `develop` is the default branch and the pull request target.
+- Renovate opens pull requests against `develop` every Monday from 00:00 to 09:00 Asia/Tokyo, waits 7 days after release, and never automerges. Major `com.heroku:webapp-runner` updates are disabled because Tomcat 10 uses `jakarta.servlet` instead of `javax.servlet`; major `org.junit.jupiter` updates are disabled because JUnit 6 requires Java 17 while tests also run on Java 8; `net.arnx:jsonic` updates are disabled because the same JAR also lives in `WebContent/WEB-INF/lib` and must change with it; major `eclipse-temurin` and `maven` Docker updates are disabled because they must change with the JDK in `scripts/mvn.sh` and `ci.yml`. Re-enable each update when its related migration or synchronized change is ready. Updates to `.github/workflows/release-tag.yml` are grouped separately because pull request checks cannot verify them.
 - The commit hook runs tests once when Java files or `pom.xml` are staged and `git commit` is run by itself. If Java changes are unstaged or the commit is joined with other commands, the hook refuses it; run `git add` first, then run `git commit` by itself.
 - `dele-receipt` checks Go and frontend code only. Use `scripts/check.sh` for Java changes.
 - A push to `develop` deploys the development Render service. A push to `master` deploys production and creates a version tag and GitHub release. Pushes, pull request creation, and merges need the user's explicit instruction in the current session.
