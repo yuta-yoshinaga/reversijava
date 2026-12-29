@@ -37,7 +37,7 @@ jobs:
         working-directory: Doxygen
         run: |
           doxygen Doxyfile.doxy
-          # Doxygen returns 0 for warnings, so verify the required output explicitly.
+          # Warnings fail the build; the checks below also reject empty output.
           test -s html/index.html
           test -s html/classjp_1_1gr_1_1java__conf_1_1yuta__yoshinaga_1_1reversi_1_1model_1_1_reversi_play.html
           compgen -G 'html/*_cgraph.png' >/dev/null
