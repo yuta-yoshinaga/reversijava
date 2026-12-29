@@ -1,32 +1,81 @@
 # ReversiJava
-リバーシアルゴリズムをJavaで実装
 
-## Description
-リバーシのアルゴリズムをJavaで実装したプロジェクトです。
-フロントエンドからクリックされたマスの座標を通知されると、そのマスに置けるか否か、置いた結果のマス状況などをレスポンスするようにサーバーサイドが実装されています。
-マスの状況はセッションに保存されており、フロントエンドのGUI設定などはWeb Storageに保存されて、ゲーム開始時にフロントエンドからサーバーへ通知されます。
+[![CI](https://github.com/yuta-yoshinaga/reversijava/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/yuta-yoshinaga/reversijava/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yuta-yoshinaga/reversijava)](https://github.com/yuta-yoshinaga/reversijava/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Usage
-### Install
+ブラウザで遊べるリバーシです。ルールの判定と CPU の思考は、Java で書いたサーバーが行います。
+
+**[遊んでみる](https://reversijava.onrender.com/)**（しばらくアクセスがないとサーバーが止まるため、最初の表示に時間がかかることがあります。止まると対局は消えます）
+
+<img src="docs/images/board.png" alt="対局中の画面" width="480">
+
+## できること
+
+- CPU との対戦（弱い・普通・強い、先手か後手を選択）と、1 台での二人対戦
+- 6×6 から 16×16 までの盤
+- 置ける場所と、裏返せる石の数の表示（アシストモード）
+- キーボードでの操作。盤の上では矢印キーで動き、Enter で石を置きます
+- ゲームの速さと、終了時のアニメーションの切り替え
+- 石、マス、枠線の色と、17 種類のテーマの変更
+
+設定はブラウザに保存されます。色とテーマは対局中でも変えられます。ほかの設定を変えると、新しい対局が始まります（対局中なら、先に確認します）。ページを再読み込みしたときも、新しい対局になります。
+
+## 動かし方
+
+Docker が必要です。Java や Maven を入れる必要はありません。
+
 ```sh
 git clone https://github.com/yuta-yoshinaga/reversijava.git
 cd reversijava
+docker build -t reversijava .
+docker run --rm -p 8080:8080 reversijava
 ```
 
-### Deploy
-本番: [https://reversijava.onrender.com](https://reversijava.onrender.com)  
-開発: [https://reversijava-dev.onrender.com](https://reversijava-dev.onrender.com)  
-[API Document](https://yuta-yoshinaga.github.io/reversijava/)
+<http://localhost:8080/> を開きます。初回はライブラリを取得するため、数分かかることがあります。
 
-## Future Releases
-TensorFlowを使って、AIの更新がしたい。
+## 仕組み
 
-## Contribution
-1. Fork it  
-2. Create your feature branch  
-3. Commit your changes  
-4. Push to the branch  
-5. Create new Pull Request
+ブラウザは、押されたマスの座標を `POST /FrontController` でサーバーに送ります。サーバーは石を置けるかを判定し、CPU の手まで進めて、描画の指示を JSON で返します。対局はサーバーのメモリ上のセッションに保存します。
 
-## License
+Java 8 の文法で書いたサーブレットを、Java 21 と Tomcat 9 で動かしています。
+
+| 場所 | 役割 |
+|---|---|
+| `src/.../reversi/controller/` | リクエストの解釈と、描画の指示の作成 |
+| `src/.../reversi/model/` | リバーシのルール、対局の進行、CPU、設定 |
+| `src/.../reversi/test/` | テスト |
+| `WebContent/` | 画面（HTML、CSS、jQuery）。[reversigo](https://github.com/yuta-yoshinaga/reversigo) と共通で、直すときは reversigo 側を直します |
+| `scripts/` | 開発用のコマンド |
+
+クラスの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversijava/)にあります。
+
+## ほかの言語の版
+
+同じリバーシを、ほかの言語でも作っています。
+
+[Go](https://github.com/yuta-yoshinaga/reversigo) ／ [Ruby](https://github.com/yuta-yoshinaga/reversiruby) ／ [PHP](https://github.com/yuta-yoshinaga/reversiphp) ／ [Python](https://github.com/yuta-yoshinaga/ReversiPython) ／ [Node.js](https://github.com/yuta-yoshinaga/reversinodejs) ／ [ASP.NET Core](https://github.com/yuta-yoshinaga/ReversiAspDotNetCore)
+
+## 開発
+
+Docker のほかに、`jq` と Python 3 を使います。
+
+| コマンド | 内容 |
+|---|---|
+| `scripts/test.sh` | テスト。`scripts/test.sh ReversiTest` のようにクラス名を渡すと、そのクラスだけを実行 |
+| `scripts/check.sh` | Java 8 と 21 でのテストと、開発用フックのテストをまとめて実行 |
+| `scripts/smoke-image.sh reversijava` | 作ったイメージで対局できるかの確認 |
+| `scripts/shared-page.sh check` | 画面が reversigo の版と一致するかの確認（ネットワークが必要） |
+
+ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
+
+| ブランチ | 反映先 |
+|---|---|
+| `develop` | [開発環境](https://reversijava-dev.onrender.com/) |
+| `master` | [本番環境](https://reversijava.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversijava/releases) も作られます |
+
+画面の更新は自動で Pull Request になり、マージは人が行います。
+
+## ライセンス
+
 [MIT](LICENSE)
