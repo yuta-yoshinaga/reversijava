@@ -34,7 +34,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 - `FrontController` implements `ReversiPlayInterface`. `ReversiPlay` calls it through `ReversiPlayDelegate` to collect callback data. The response is JSON with a callback list.
 - CPU moves use `java.util.Random`. `ReversiPlay.setR` can replace the random source for a test.
 - Render runs the root `Dockerfile` in two services: `develop` deploys to `reversijava-dev`, and `master` deploys to `reversijava`. The board lives in server memory, so deployments and free-plan sleeps end active games. When changing `Dockerfile`, run `docker build -t reversijava .` and `scripts/smoke-image.sh reversijava`.
-- Both Render services have the same Build Filters: `Dockerfile`, `.dockerignore`, `pom.xml`, `src/**`, and `WebContent/**`. A push that changes none of these does not deploy, and Render reports no error. When the image starts to use another file, add its path to both services (`render services update <id> --build-filter-path ...` replaces the whole list) and to this list.
+- Both Render services have the same Build Filters: `Dockerfile`, `.dockerignore`, `pom.xml`, `src/**`, and `WebContent/**`. A push that changes none of these does not deploy, and Render reports no error. `render services update` removes Build Filters not named in the command, and `--build-filter-path` replaces the whole list. For any update, including changes to the health check or other settings, always pass `--health-check-path /` and every `--build-filter-path`, and compare the settings before and after. When the image starts to use another file, add its path to both services and to this list.
 
 ## Testing
 
