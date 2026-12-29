@@ -69,6 +69,10 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		HttpSession session = request.getSession(true);
 		String func = request.getParameter("func");
 		ReversiPlay rvPlay = (ReversiPlay) session.getAttribute("rvPlay");
+		if (rvPlay == null) {
+			rvPlay = GameCookie.read(request);
+			if (rvPlay != null) rvPlay.setmDelegate(new ReversiPlayDelegate((ReversiPlayInterface)this));
+		}
 		if ("setSetting".equals(func) || "resume".equals(func)) {
 			String para = request.getParameter("para");
 			ReversiSetting setting = null;
@@ -90,7 +94,7 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 					rvPlay.setmSetting(setting);
 					rvPlay.reset();
 				}
-				session.setAttribute("rvPlay", rvPlay);
+				saveGame(session, request, response, rvPlay);
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
@@ -100,6 +104,7 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 			} else {
 				rvPlay.setmCallbacks(new CallbacksJson());
 				rvPlay.redraw();
+				saveGame(session, request, response, rvPlay);
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
@@ -109,6 +114,7 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 			} else {
 				rvPlay.setmCallbacks(new CallbacksJson());
 				rvPlay.undo();
+				saveGame(session, request, response, rvPlay);
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
@@ -119,7 +125,7 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 				rvPlay.setmCallbacks(new CallbacksJson());
 				if ("reset".equals(func)) rvPlay.reset();
 				else rvPlay.play(parseCoordinate(request.getParameter("y")), parseCoordinate(request.getParameter("x")));
-				session.setAttribute("rvPlay", rvPlay);
+				saveGame(session, request, response, rvPlay);
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
@@ -130,6 +136,17 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		String json = JSON.encode(resJson);
 		System.out.println(json);
 		response.getWriter().append(json);
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief 対局をセッションと Cookie に保存
+	/// @param[in] session HTTP セッション
+	/// @param[in] request HTTP リクエスト
+	/// @param[in] response HTTP レスポンス
+	/// @param[in] play 対局
+	private static void saveGame(HttpSession session, HttpServletRequest request, HttpServletResponse response, ReversiPlay play) {
+		session.setAttribute("rvPlay", play);
+		GameCookie.write(request, response, play);
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
