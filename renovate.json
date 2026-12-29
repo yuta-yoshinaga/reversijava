@@ -33,11 +33,6 @@
       "allowedVersions": "<6.1"
     },
     {
-      "description": "The matching WebContent JAR must change too",
-      "matchPackageNames": ["net.arnx:jsonic"],
-      "enabled": false
-    },
-    {
       "description": "A new JDK line also changes pom.xml and scripts/mvn.sh",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["eclipse-temurin", "maven"],
