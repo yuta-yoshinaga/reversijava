@@ -46,7 +46,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 ## File care
 
 - Line endings are mixed. `pom.xml`, `FrontController.java`, `ReversiPlay.java`, `ReversiConst.java`, `ReversiSetting.java`, and the tests use CRLF. Preserve the existing endings in each file.
-- `docs/` contains Doxygen output. Do not edit generated files by hand. `docs/images/` is the exception: it holds the README picture. Keep it when you generate the documents again.
+- `.github/workflows/api-docs.yml` generates API documentation from `Doxygen/Doxyfile.doxy` and publishes it to https://yuta-yoshinaga.github.io/reversijava/ on every push to `develop`. Pull requests only check that the documentation can be generated. Do not commit generated `Doxygen/html/` files. Keep only README images in `docs/`.
 - `WebContent/{js,css,images,fonts}`, `manifest.json`, and `index.html` are copies of reversigo. Do not edit them by hand; use `scripts/shared-page.sh sync <tag>`.
 
 ## Git workflow
