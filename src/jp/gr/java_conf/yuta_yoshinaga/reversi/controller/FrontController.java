@@ -103,13 +103,22 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
+		} else if ("undo".equals(func)) {
+			if (rvPlay == null) {
+				response.setStatus(HttpServletResponse.SC_CONFLICT);
+			} else {
+				rvPlay.setmCallbacks(new CallbacksJson());
+				rvPlay.undo();
+				resJson.setAuth("[SUCCESS]");
+				resJson.setCallbacks(rvPlay.getmCallbacks());
+			}
 		} else if ("reset".equals(func) || "reversiPlay".equals(func)) {
 			if (rvPlay == null) {
 				response.setStatus(HttpServletResponse.SC_CONFLICT);
 			} else {
 				rvPlay.setmCallbacks(new CallbacksJson());
 				if ("reset".equals(func)) rvPlay.reset();
-				else rvPlay.reversiPlay(parseCoordinate(request.getParameter("y")), parseCoordinate(request.getParameter("x")));
+				else rvPlay.play(parseCoordinate(request.getParameter("y")), parseCoordinate(request.getParameter("x")));
 				session.setAttribute("rvPlay", rvPlay);
 				resJson.setAuth("[SUCCESS]");
 				resJson.setCallbacks(rvPlay.getmCallbacks());
@@ -244,6 +253,21 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 		funcs.setParam1(String.valueOf(y));
 		funcs.setParam2(String.valueOf(x));
 		System.out.println("LastMove y = " + y + " x = " + x);
+		return funcs;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	///	@brief			着手の一覧
+	///	@param[in]		moves	着手の一覧
+	///	@param[in]		canUndo	待ったができるか
+	///	@return			FuncsJson
+	////////////////////////////////////////////////////////////////////////////////
+	public FuncsJson Moves(String moves, boolean canUndo)
+	{
+		FuncsJson funcs = new FuncsJson();
+		funcs.setFunc("Moves");
+		funcs.setParam1(moves);
+		funcs.setParam2(canUndo ? "1" : "");
 		return funcs;
 	}
 

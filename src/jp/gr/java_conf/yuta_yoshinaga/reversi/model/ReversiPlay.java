@@ -31,6 +31,7 @@ public class ReversiPlay implements Serializable
 	private ReversiPoint[] mEdge;							//!< CPU用角マスワーク
 	private int mGameEndSts;								//!< ゲーム終了ステータス
 	private int mPlayLock;									//!< プレイロック
+	private boolean mUndone;							//!< 待った使用済みフラグ
 	private Random r;										//!< 乱数
 	private ReversiPlayDelegate mDelegate;					//!< デリゲート
 	private CallbacksJson mCallbacks;						//!< コールバック
@@ -442,6 +443,11 @@ public class ReversiPlay implements Serializable
 		int winner = blk == whi ? ReversiConst.REVERSI_STS_NONE : (blk > whi ? ReversiConst.REVERSI_STS_BLACK : ReversiConst.REVERSI_STS_WHITE);
 		int player = this.mSetting.getmMode() == ReversiConst.DEF_MODE_ONE ? this.mSetting.getmPlayer() : 0;
 		int level = this.mSetting.getmMode() == ReversiConst.DEF_MODE_ONE ? this.mSetting.getmType() : 0;
+		if (this.mSetting.getmMode() == ReversiConst.DEF_MODE_ONE && this.mUndone) {
+			player = 0;
+			level = 0;
+			tmpMsg2 += "\n待ったを使ったので、戦績には数えません。";
+		}
 		if (this.mDelegate != null) this.mCallbacks.getFuncs().add(this.mDelegate.GameResult(winner, player, level));
 		this.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = " + blk + " プレイヤー2 = " + whi + tmpMsg2);
 	}
@@ -708,6 +714,7 @@ public class ReversiPlay implements Serializable
 		}
 		// *** メッセージ送信 *** //
 		this.sendLastMove();
+		this.sendMoves();
 		// *** メッセージ送信 *** //
 		this.execMessage(ReversiConst.LC_MSG_CUR_COL, null);
 		// *** メッセージ送信 *** //
@@ -742,6 +749,7 @@ public class ReversiPlay implements Serializable
 
 		this.mPlayLock = 1;
 		this.mGameEndSts = 0;
+		this.mUndone = false;
 
 		this.drawUpdateForcibly(this.mSetting.getmAssist());
 
@@ -830,6 +838,84 @@ public class ReversiPlay implements Serializable
 			x = point.getX();
 		}
 		if (this.mDelegate != null) this.mCallbacks.getFuncs().add(this.mDelegate.LastMove(y, x));
+	}
+
+	/// @brief 着手の一覧と、待ったができるかを送信
+	private void sendMoves()
+	{
+		StringBuilder moves = new StringBuilder();
+		for (int i = 0; i < this.mReversi.getHistoryCnt(); i++) {
+			ReversiHistory history = this.mReversi.getHistory(i);
+			if (moves.length() > 0) moves.append(' ');
+			moves.append(history.getColor()).append((char) ('a' + history.getPoint().getX())).append(history.getPoint().getY() + 1);
+		}
+		if (this.mDelegate != null) this.mCallbacks.getFuncs().add(this.mDelegate.Moves(moves.toString(), this.movesToKeep() >= 0));
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief 待ったのあとに残す手数を返す
+	/// @return 残す手数。戻せないときは -1
+	private int movesToKeep()
+	{
+		int count = this.mReversi.getHistoryCnt();
+		if (this.ended()) return -1;
+		if (this.mSetting.getmMode() == ReversiConst.DEF_MODE_TWO) return count - 1;
+		for (int i = count - 1; i >= 0; i--) {
+			if (this.mReversi.getHistory(i).getColor() == this.mCurColor) return i;
+		}
+		return -1;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief 最初の盤から着手を打ち直す
+	/// @param[in] moves 着手 {y, x} の一覧
+	/// @return 次の手番。打てない手があれば REVERSI_STS_NONE
+	private int replay(int[][] moves)
+	{
+		this.mReversi.reset();
+		int color = ReversiConst.REVERSI_STS_BLACK;
+		for (int[] move : moves) {
+			if (this.mReversi.setMasuSts(color, move[0], move[1]) != 0) return ReversiConst.REVERSI_STS_NONE;
+			int next = color == ReversiConst.REVERSI_STS_BLACK ? ReversiConst.REVERSI_STS_WHITE : ReversiConst.REVERSI_STS_BLACK;
+			// 相手に置ける場所がなければ、同じ色が続けて打つ
+			if (this.mReversi.getColorEna(next) == 0) color = next;
+		}
+		return color;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief 待った。二人対戦は 1 手、CPU 対戦は自分の番まで戻して描き直す
+	public void undo()
+	{
+		int keep = this.movesToKeep();
+		if (keep >= 0) {
+			int[][] moves = new int[keep][];
+			for (int i = 0; i < keep; i++) {
+				ReversiPoint point = this.mReversi.getHistory(i).getPoint();
+				moves[i] = new int[] { point.getY(), point.getX() };
+			}
+			this.mCurColor = this.replay(moves);
+			this.mUndone = true;
+		}
+		this.redraw();
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief プレイヤーの着手を進め、着手の一覧を送信
+	/// @param[in] y Y 座標
+	/// @param[in] x X 座標
+	public void play(int y, int x)
+	{
+		this.reversiPlay(y, x);
+		this.sendMoves();
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief この対局で待ったを使ったかを返す
+	/// @return 使ったなら true
+	public boolean undone()
+	{
+		return this.mUndone;
 	}
 
 	////////////////////////////////////////////////////////////////////////////////

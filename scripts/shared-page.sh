@@ -80,7 +80,7 @@ source = pathlib.Path(sys.argv[1]).read_bytes()
 tag = sys.argv[3].encode()
 lines = source.splitlines(keepends=True)
 old = b"        Reversi.start('#reversi');"
-new = b"        Reversi.start('#reversi', { storage: 'java', dialect: 'legacy', features: ['resume', 'redraw', 'changeSettings', 'GameResult', 'Type3'] });"
+new = b"        Reversi.start('#reversi', { storage: 'java', dialect: 'legacy', features: ['resume', 'redraw', 'undo', 'changeSettings', 'Moves', 'GameResult', 'Type3'] });"
 counts = [sum(line.rstrip(b"\r\n") == old for line in lines)]
 if counts[0] != 1:
     raise SystemExit(f"expected one startup line, found {counts[0]}")

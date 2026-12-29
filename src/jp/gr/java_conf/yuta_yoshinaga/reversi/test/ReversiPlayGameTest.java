@@ -163,7 +163,7 @@ class ReversiPlayGameTest {
 	@Test
 	void easyCpu() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_EASY, BLACK, 1, 1, 8, 4).playToEnd(4);
-		assertEquals("29 turns, 2 passes, 4809 events, 24-40, hash -1231635976, "
+		assertEquals("29 turns, 2 passes, 4810 events, 24-40, hash 1952988824, "
 				+ "ゲーム終了:プレイヤー1 = 24 プレイヤー2 = 40あなたの負けです。", game.result());
 		assertEquals("-1,-1 (2,1,0)", game.end());
 	}
@@ -171,7 +171,7 @@ class ReversiPlayGameTest {
 	@Test
 	void normalCpuWithoutEndAnimation() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_NOR, BLACK, 1, 0, 8, 4).playToEnd(4);
-		assertEquals("32 turns, 4 passes, 4904 events, 37-27, hash -889013740, "
+		assertEquals("32 turns, 4 passes, 4905 events, 37-27, hash -683826828, "
 				+ "ゲーム終了:プレイヤー1 = 37 プレイヤー2 = 27あなたの勝ちです。", game.result());
 		assertEquals(game.lastPlayed() + " (1,1,1)", game.end());
 	}
@@ -179,7 +179,7 @@ class ReversiPlayGameTest {
 	@Test
 	void normalCpuPlaysFirst() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_NOR, WHITE, 1, 1, 6, 2).playToEnd(2);
-		assertEquals("15 turns, 1 passes, 1613 events, 29-7, hash -1069941376, "
+		assertEquals("15 turns, 1 passes, 1614 events, 29-7, hash 52513563, "
 				+ "ゲーム終了:プレイヤー1 = 29 プレイヤー2 = 7あなたの負けです。", game.result());
 		assertEquals("-1,-1 (1,2,1)", game.end());
 	}
@@ -187,7 +187,7 @@ class ReversiPlayGameTest {
 	@Test
 	void hardCpu() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_HARD, BLACK, 1, 1, 8, 6).playToEnd(6);
-		assertEquals("29 turns, 2 passes, 4774 events, 5-59, hash 332137311, "
+		assertEquals("29 turns, 2 passes, 4775 events, 5-59, hash 1504658111, "
 				+ "ゲーム終了:プレイヤー1 = 5 プレイヤー2 = 59あなたの負けです。", game.result());
 		assertEquals("-1,-1 (2,1,2)", game.end());
 	}
@@ -195,7 +195,7 @@ class ReversiPlayGameTest {
 	@Test
 	void hardCpuPlaysFirstWithoutAssist() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_HARD, WHITE, 0, 1, 6, 6).playToEnd(6);
-		assertEquals("15 turns, 1 passes, 510 events, 36-0, hash -2085153947, "
+		assertEquals("15 turns, 1 passes, 511 events, 36-0, hash -822288484, "
 				+ "ゲーム終了:プレイヤー1 = 36 プレイヤー2 = 0あなたの負けです。", game.result());
 		assertEquals("-1,-1 (1,2,2)", game.end());
 	}
@@ -203,7 +203,7 @@ class ReversiPlayGameTest {
 	@Test
 	void hardCpuOnLargeBoard() {
 		Game game = new Game(CPU, ReversiConst.DEF_TYPE_HARD, BLACK, 1, 0, 10, 1).playToEnd(1);
-		assertEquals("48 turns, 1 passes, 10851 events, 24-76, hash 928093249, "
+		assertEquals("48 turns, 1 passes, 10852 events, 24-76, hash -826954967, "
 				+ "ゲーム終了:プレイヤー1 = 24 プレイヤー2 = 76あなたの負けです。", game.result());
 		assertEquals(game.lastPlayed() + " (2,1,2)", game.end());
 	}
@@ -211,7 +211,7 @@ class ReversiPlayGameTest {
 	@Test
 	void twoPlayersWithoutPass() {
 		Game game = new Game(TWO, ReversiConst.DEF_TYPE_HARD, BLACK, 1, 1, 8, 4).playToEnd(4);
-		assertEquals("60 turns, 0 passes, 9045 events, 33-31, hash -1717080, "
+		assertEquals("60 turns, 0 passes, 9046 events, 33-31, hash 978018632, "
 				+ "ゲーム終了:プレイヤー1 = 33 プレイヤー2 = 31プレイヤー1の勝ちです。", game.result());
 		assertEquals("-1,-1 (1,0,0)", game.end());
 	}
@@ -219,7 +219,7 @@ class ReversiPlayGameTest {
 	@Test
 	void twoPlayersPassWithoutAssist() {
 		Game game = new Game(TWO, ReversiConst.DEF_TYPE_HARD, BLACK, 0, 1, 6, 1).playToEnd(1);
-		assertEquals("32 turns, 1 passes, 776 events, 29-7, hash -1521163547, "
+		assertEquals("32 turns, 1 passes, 777 events, 29-7, hash -1492356867, "
 				+ "ゲーム終了:プレイヤー1 = 29 プレイヤー2 = 7プレイヤー1の勝ちです。", game.result());
 		assertEquals("-1,-1 (1,0,0)", game.end());
 	}
@@ -227,7 +227,7 @@ class ReversiPlayGameTest {
 	@Test
 	void twoPlayersDraw() {
 		Game game = new Game(TWO, ReversiConst.DEF_TYPE_EASY, BLACK, 1, 0, 6, 5).playToEnd(5);
-		assertEquals("32 turns, 0 passes, 2900 events, 18-18, hash 1789529478, "
+		assertEquals("32 turns, 0 passes, 2901 events, 18-18, hash -1441396194, "
 				+ "ゲーム終了:プレイヤー1 = 18 プレイヤー2 = 18引き分けです。", game.result());
 		assertEquals(game.lastPlayed() + " (0,0,0)", game.end());
 	}

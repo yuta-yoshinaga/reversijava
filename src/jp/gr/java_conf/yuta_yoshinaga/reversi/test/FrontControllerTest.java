@@ -350,8 +350,19 @@ class FrontControllerTest {
 	}
 
 	@Test
+	void undoConflictsWithoutGameAndRestoresPreviousTurn() throws Exception {
+		assertRefused(409, post("func", "undo"));
+		post("func", "setSetting", "para", PARA);
+		post("func", "reversiPlay", "y", "1", "x", "3");
+		Reply undone = post("func", "undo");
+		assertEquals("", undone.value("Moves", 1));
+		assertEquals("", undone.value("Moves", 2));
+		assertEquals("プレイヤー1の番です ", undone.value("CurColMsg", 1));
+	}
+
+	@Test
 	void unknownCommandDoesNothing() throws Exception {
-		assertRefused(200, post("func", "undo"));
+		assertRefused(200, post("func", "notACommand"));
 		assertRefused(200, post());
 		assertEquals(0, session.size());
 	}
