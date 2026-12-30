@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.FrontController;
 import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.NoCacheFilter;
+import jp.gr.java_conf.yuta_yoshinaga.reversi.controller.SecureHeadersFilter;
 import jp.gr.java_conf.yuta_yoshinaga.reversi.model.ReversiPlay;
 import net.arnx.jsonic.JSON;
 
@@ -380,6 +381,17 @@ class FrontControllerTest {
 		FilterChain chain = (request, response) -> calls[0]++;
 		new NoCacheFilter().doFilter(null, response(reply, new StringWriter()), chain);
 		assertEquals("no-cache", reply.headers.get("Cache-Control"));
+		assertEquals(1, calls[0]);
+	}
+
+	@Test
+	void secureHeadersFilterSetsHeadersAndCallsChain() throws Exception {
+		Reply reply = new Reply();
+		int[] calls = { 0 };
+		FilterChain chain = (request, response) -> calls[0]++;
+		new SecureHeadersFilter().doFilter(null, response(reply, new StringWriter()), chain);
+		assertEquals("nosniff", reply.headers.get("X-Content-Type-Options"));
+		assertEquals("same-origin", reply.headers.get("Referrer-Policy"));
 		assertEquals(1, calls[0]);
 	}
 
