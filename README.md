@@ -77,7 +77,7 @@ Docker のほかに、`jq` と Python 3 を使います。
 
 | ブランチ | 反映先 |
 |---|---|
-| `develop` | [開発環境](https://reversijava-dev.onrender.com/) |
+| `develop` | [API ドキュメント](https://yuta-yoshinaga.github.io/reversijava/) |
 | `master` | [本番環境](https://reversijava.onrender.com/)。[Release](https://github.com/yuta-yoshinaga/reversijava/releases) も作られます |
 
 画面の更新は自動で Pull Request になり、マージは人が行います。
