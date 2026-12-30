@@ -63,10 +63,28 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 	////////////////////////////////////////////////////////////////////////////////
 	protected void doPost(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
+		HttpSession session = request.getSession(true);
+		String json;
+		// 2 つのタブや返事の前の再読み込みで要求が重なっても、同じ対局は 1 つずつ変える
+		synchronized (session) {
+			json = answer(request, response, session);
+		}
+		response.setContentType("application/json");
+		response.setCharacterEncoding("utf-8");
+		System.out.println(json);
+		response.getWriter().append(json);
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
+	/// @brief 命令を実行し、応答の本文を作る。呼び出し側がセッションを排他する
+	/// @param[in] request HTTP リクエスト
+	/// @param[in,out] response HTTP レスポンス
+	/// @param[in] session HTTP セッション
+	/// @return 応答の JSON
+	private String answer(HttpServletRequest request, HttpServletResponse response, HttpSession session) {
 		ResJson resJson = new ResJson();
 		resJson.setAuth("");
 		resJson.setCallbacks(new CallbacksJson());
-		HttpSession session = request.getSession(true);
 		String func = request.getParameter("func");
 		ReversiPlay rvPlay = (ReversiPlay) session.getAttribute("rvPlay");
 		if (rvPlay == null) {
@@ -130,12 +148,7 @@ public class FrontController extends HttpServlet implements ReversiPlayInterface
 				resJson.setCallbacks(rvPlay.getmCallbacks());
 			}
 		}
-		response.setContentType("application/json");
-		response.setCharacterEncoding("utf-8");
-
-		String json = JSON.encode(resJson);
-		System.out.println(json);
-		response.getWriter().append(json);
+		return JSON.encode(resJson);
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
