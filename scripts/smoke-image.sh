@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check the shared page, session game flow, cache headers, and shutdown.
+# Check the shared page, session game flow, cache and security headers, and shutdown.
 # Usage: smoke-image.sh <image>
 set -euo pipefail
 
@@ -33,6 +33,17 @@ grep -qi '^cache-control: no-cache' "$script_headers" || fail 'js/func.js has Ca
 last_modified=$(tr -d '\r' < "$script_headers" | awk 'BEGIN{IGNORECASE=1} /^Last-Modified:/ {sub(/^[^:]*: /, ""); print; exit}')
 [[ -n $last_modified && $last_modified != *'1980'* ]] || fail 'js/func.js Last-Modified is not 1980'
 rm -f "$script_headers"
+
+for request in 'GET /' 'GET /js/func.js' 'POST /FrontController'; do
+  read -r method path <<< "$request"
+  if [[ $method == POST ]]; then
+    headers=$(curl -sS --max-time 10 -D - -o /dev/null -d 'func=reset' "$base$path")
+  else
+    headers=$(curl -sS --max-time 10 -D - -o /dev/null "$base$path")
+  fi
+  printf '%s\n' "$headers" | tr -d '\r' | grep -qix 'X-Content-Type-Options: nosniff' || fail "$path has X-Content-Type-Options: nosniff"
+  printf '%s\n' "$headers" | tr -d '\r' | grep -qix 'Referrer-Policy: same-origin' || fail "$path has Referrer-Policy: same-origin"
+done
 
 fresh=$(mktemp)
 status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -c "$fresh" -b "$fresh" -d 'func=reversiPlay&y=2&x=4' "$base/FrontController")
