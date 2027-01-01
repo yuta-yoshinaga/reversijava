@@ -16,6 +16,8 @@ This repository is a Java 25 Reversi web app built with Maven and Servlets. The 
 scripts/test.sh [Class | Class#method]
 scripts/mvn.sh <args>
 scripts/smoke-image.sh <image>       # check that a built image serves a game
+scripts/browser-test.sh <image>      # run reversigo browser e2e against a built image
+scripts/verify-deploy.sh <url> <sha>  # verify production deployment against Render
 scripts/shared-page.sh sync <tag>    # copy a reversigo shared page release
 scripts/shared-page.sh check         # compare with scripts/shared-page.version
 scripts/shared-hooks.sh sync <sha>   # copy the shared hooks from repo-standards
@@ -34,6 +36,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 - `FrontController` implements `ReversiPlayInterface`. `ReversiPlay` calls it through `ReversiPlayDelegate` to collect callback data. The response is JSON with a callback list.
 - CPU moves use `java.util.Random`. `ReversiPlay.setR` can replace the random source for a test.
 - Render runs the root `Dockerfile` in the service `reversijava`, which deploys `master`. There is no development site: CI builds the same image and checks it for each pull request, so try a change locally with `docker run` before a release. The server rebuilds active games by replaying their moves from the `reversi-game` cookie. Ended games are not kept in the cookie. When changing the cookie format, increment its version and keep reading the previous format. When changing `Dockerfile`, run `docker build -t reversijava .` and `scripts/smoke-image.sh reversijava`.
+- `GET /version` returns the Render `RENDER_GIT_COMMIT` revision as plain text (or `unknown` when unset). The Verify Deploy workflow compares it with `master`; its site file list must stay aligned with the Render Build Filters. CI also runs reversigo’s live browser test against the built image.
 - The Render service has these Build Filters: `Dockerfile`, `.dockerignore`, `pom.xml`, `src/**`, and `WebContent/**`. A push that changes none of these does not deploy, and Render reports no error. `render services update` removes Build Filters not named in the command, and `--build-filter-path` replaces the whole list. For any update, including changes to the health check or other settings, always pass `--health-check-path /` and every `--build-filter-path`, and compare the settings before and after. When the image starts to use another file, add its path to the service and to this list.
 
 ## Testing
