@@ -10,8 +10,8 @@ import jakarta.servlet.http.HttpServletResponse;
 /** Reports the source revision used to build this deployment. */
 @WebServlet("/version")
 public class VersionServlet extends HttpServlet {
-	private static final long serialVersionUID = 1L;
-	private final String version;
+	private static final long serialVersionUID = 1L;			//!< シリアルバージョン
+	private final String version;			//!< The revision, or unknown
 
 	/** Reads the revision supplied by Render at container startup. */
 	public VersionServlet() {
