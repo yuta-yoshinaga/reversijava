@@ -450,7 +450,7 @@ public class ReversiPlay implements Serializable
 			tmpMsg2 += "\n待ったを使ったので、戦績には数えません。";
 		}
 		if (this.mDelegate != null) this.mCallbacks.getFuncs().add(this.mDelegate.GameResult(winner, player, level));
-		this.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = " + blk + " プレイヤー2 = " + whi + tmpMsg2);
+		this.ViewMsgDlgLocal("ゲーム終了", "プレイヤー1 = " + blk + " プレイヤー2 = " + whi + "\n" + tmpMsg2);
 	}
 
 	////////////////////////////////////////////////////////////////////////////////

@@ -47,7 +47,7 @@ scripts/check.sh                     # Java and hook tests in parallel
 - Use Java 25 syntax and APIs.
 - Many existing tests use `flag = false; if (cond) flag = true; assertTrue(flag);`. A false condition still fails, but the failure does not show expected and actual values. New tests should compare values with `assertEquals`.
 - Keep tests deterministic. CPU moves use randomness; use `ReversiPlay.setR` when a test needs a fixed random source.
-- Aim for at least 80% line coverage for each model class changed. `ReversiPlayGameTest` compares every event of whole games with recorded results; change a result only when the behavior should change. Do not lower the target.
+- Aim for at least 80% line coverage for each model class changed. `ReversiPlayGameTest` compares every event of whole games with recorded results; change a result only when the behavior should change. `GoldenTest` compares the replies with the recorded games of reversigo in `testdata/golden/`; never change those records to match this server. Do not lower the target.
 
 ## File care
 
